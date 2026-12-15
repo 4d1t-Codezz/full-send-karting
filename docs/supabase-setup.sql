@@ -1,11 +1,13 @@
--- Full Send Karting: online backend (run once in your Supabase project's SQL editor).
+-- Full Send Karting: online backend for a Supabase project.
+-- New project: run this whole file once in the SQL editor.
+-- Project set up before v2.0.0: run only the UPDATE block at the end, once.
 -- Stores every lap posted by players; the leaderboard view keeps each player's best lap per class.
 create table if not exists public.laps (
   id bigint generated always as identity primary key,
   player text not null check (char_length(player) between 4 and 16),
   name text not null check (char_length(name) between 1 and 16),
   kart_class text not null check (kart_class in ('adult', 'junior', 'drift', 'super')),
-  lap_ms integer not null check (lap_ms between 20000 and 180000),
+  lap_ms integer not null check (lap_ms between 8000 and 180000),
   track text not null check (char_length(track) between 1 and 40),
   created_at timestamptz not null default now()
 );
@@ -31,9 +33,9 @@ create table if not exists public.record_laps (
   id bigint generated always as identity primary key,
   player text not null check (char_length(player) between 4 and 16),
   name text not null check (char_length(name) between 1 and 16),
-  track text not null check (track ~ '^houston-v[0-9]+r?$'),
+  track text not null check (track ~ '^[a-z0-9-]{1,30}-v[0-9]+r?$' and track !~ '^my-'),
   kart_class text not null check (kart_class in ('adult', 'junior', 'drift', 'super')),
-  lap_ms integer not null check (lap_ms between 20000 and 180000),
+  lap_ms integer not null check (lap_ms between 8000 and 180000),
   sec jsonb not null check (jsonb_typeof(sec) = 'array' and jsonb_array_length(sec) = 3),
   path jsonb not null check (jsonb_typeof(path) = 'array' and jsonb_array_length(path) between lap_ms * 0.115 and lap_ms * 0.125),
   created_at timestamptz not null default now()
@@ -48,12 +50,20 @@ create policy "only a faster lap can be added" on public.record_laps for insert 
                      where r.track = record_laps.track and r.kart_class = record_laps.kart_class), 2147483647));
 grant select, insert on public.record_laps to anon;
 
--- v1.7.0 (new grip physics, so fresh leaderboards and records under track id houston-v17): allow any track version.
-alter table public.record_laps drop constraint if exists record_laps_track_check;
-alter table public.record_laps add constraint record_laps_track_check check (track ~ '^houston-v[0-9]+r?$');
-
--- v1.14.0: the Super kart class. Run once on an existing project (new projects get it from the tables above).
+-- ==================================================================================================
+-- UPDATE (v2.0.0): for a project set up before v2.0.0. Run everything below once; running it again does no harm.
+-- Allows the Super kart class, laps from 8 seconds (some new tracks are short), and records on every real track.
+-- Existing laps and records stay as they are. Until this is run the game still works, but the database turns away
+-- Super kart laps, laps under 20 seconds, and shared records on any track except Houston.
+begin;
 alter table public.laps drop constraint if exists laps_kart_class_check;
 alter table public.laps add constraint laps_kart_class_check check (kart_class in ('adult', 'junior', 'drift', 'super'));
+alter table public.laps drop constraint if exists laps_lap_ms_check;
+alter table public.laps add constraint laps_lap_ms_check check (lap_ms between 8000 and 180000);
 alter table public.record_laps drop constraint if exists record_laps_kart_class_check;
 alter table public.record_laps add constraint record_laps_kart_class_check check (kart_class in ('adult', 'junior', 'drift', 'super'));
+alter table public.record_laps drop constraint if exists record_laps_lap_ms_check;
+alter table public.record_laps add constraint record_laps_lap_ms_check check (lap_ms between 8000 and 180000);
+alter table public.record_laps drop constraint if exists record_laps_track_check;
+alter table public.record_laps add constraint record_laps_track_check check (track ~ '^[a-z0-9-]{1,30}-v[0-9]+r?$' and track !~ '^my-');
+commit;

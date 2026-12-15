@@ -79,7 +79,7 @@ h1{margin:0;font:800 clamp(38px,8vw,60px)/.95 var(--display);letter-spacing:.01e
 #mainCard{position:absolute;inset:0;display:flex;flex-direction:column;background:linear-gradient(90deg,rgba(7,9,12,.9) 0,rgba(7,9,12,.8) 420px,rgba(7,9,12,0) 760px)}
 #menu.wide #mainCard{background:rgba(7,9,12,.88)}
 #menu.over{background:rgba(7,9,12,.72);display:grid;place-items:center;padding:16px;overflow:auto}
-#bar{flex:none;display:flex;align-items:center;gap:28px;padding:calc(14px + env(safe-area-inset-top,0px)) max(28px,env(safe-area-inset-right,0px)) 0 max(28px,env(safe-area-inset-left,0px))}
+#bar{background:linear-gradient(180deg,rgba(7,9,12,.82),rgba(7,9,12,.5) 70%,rgba(7,9,12,0));flex:none;display:flex;align-items:center;gap:28px;padding:calc(14px + env(safe-area-inset-top,0px)) max(28px,env(safe-area-inset-right,0px)) 0 max(28px,env(safe-area-inset-left,0px))}
 .logo{all:unset;cursor:pointer;font:800 27px/1 var(--display);white-space:nowrap}
 #tabs{touch-action:pan-x;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}
 #tabs button{all:unset;box-sizing:border-box;cursor:pointer;white-space:nowrap;padding:10px 13px 8px;font:700 17px/1.2 var(--display);letter-spacing:.02em;color:#aab6c0;border-bottom:3px solid transparent}
@@ -293,7 +293,8 @@ kbd{font:600 12px var(--mono);background:#1b232b;border:1px solid #33404b;border
       <div class="grp"><div class="lbl">Room · <span id="netStatus" style="color:var(--ink)">not connected</span></div>
         <div class="row2"><button class="btn" type="button" id="bQuick">Quick race</button><button class="btn" type="button" id="bCreate">New room</button></div>
         <div class="row2"><input class="txt" id="roomCode" maxlength="6" placeholder="Room code" autocomplete="off" spellcheck="false" aria-label="Room code" style="text-transform:uppercase"><button class="btn" type="button" id="bJoin">Join</button></div>
-        <ul id="netPlayers"></ul></div>
+        <ul id="netPlayers"></ul>
+        <div id="netSwitch" hidden><p class="hint" id="netSwMsg"></p><button class="btn eWide" type="button" id="netSw">Switch to their track</button></div></div>
       <div class="gobar"><button class="go" id="goNet" type="button">Start race</button></div>
     </section>
 
@@ -1188,7 +1189,7 @@ function effects(dt){for(const k of karts){const m=k.mesh,u=m.userData;const c=M
 let mode='practice',kclass='adult',running=false,paused=true,aiLevel=+(store.get('hks-ai')??60);
 let karts=[],player=null,ghostMesh=null,camMode=0,simTime=0,raceState='idle',countdown=0,raceDone=false;const raceLaps=12;// every session is 12 laps: races, online races and practice
 function makeEntry(kp,color,isAI,skill,name,liv){const k=C.makeKart(kp);k.mesh=kartMesh(color,false,liv?{liv}:{});k.ai=isAI?C.makeAI(skill):null;k.name=name;
-  k.lap=0;k.lapStart=null;k.laps=[];k.best=null;k.cp=0;k.prevS=0;k.stuck=0;k.finished=false;k.finishT=0;k.sec=[null,null,null];k.secStart=0;k.pb=[null,null,null];k.hist=null;k.hi=-1;return k}
+  k.lap=0;k.lapStart=null;k.laps=[];k.best=null;k.cp=0;k.prevS=0;k.stuck=0;k.part=false;k.finished=false;k.finishT=0;k.sec=[null,null,null];k.secStart=0;k.pb=[null,null,null];k.hist=null;k.hi=-1;return k}
 const FORM={on:false,t:0,next:0,allParkedT:null,ready:false};let revGrid=!!store.get('hks-revgrid'),standStart=!!store.get('hks-stand'),endT=null,noteT=0;
 // Standing start: the lights come on one a second, then go out after a random wait. Throttle still down from before the
 // lights went out is a jump start (the kart is held for a moment); a fresh press after lights out shows your reaction time.
@@ -1397,15 +1398,18 @@ const NET=(()=>{const cfg=window.HKS_ONLINE;let sb=null;try{if(cfg&&cfg.url&&cfg
     async recGet(cls){if(!sb)return null;try{const {data,error}=await sb.from('record_laps').select('name,lap_ms,sec,path').eq('track',TRACK).eq('kart_class',cls).order('lap_ms',{ascending:true}).limit(1);
       if(error||!data||!data[0])return null;const r=data[0];return{lap:r.lap_ms/1000,t:r.path,sec:r.sec,name:r.name,world:true}}catch(e){return null}},
     async recPut(cls,R){if(!sb||!N.name||SEL.my||!R||!R.t||!R.sec)return false;try{const {error}=await sb.from('record_laps').insert({player:id,name:N.name.slice(0,16),track:TRACK,kart_class:cls,lap_ms:Math.round(R.lap*1000),sec:R.sec.map(v=>+v.toFixed(3)),path:R.t});return!error}catch(e){return false}},
-    async submit(cls,sec){if(!sb||!N.name||SEL.my)return;const lap_ms=Math.round(sec*1000);if(lap_ms<20000||lap_ms>180000)return;try{await sb.from('laps').insert({player:id,name:N.name.slice(0,16),kart_class:cls,lap_ms,track:TRACK})}catch(e){}},
-    join(code){if(!sb)return;N.leave();code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||'LOBBY';N.room=code;N.status='connecting';
-      const ch=sb.channel('hks-'+TRACK+'-'+code,{config:{broadcast:{self:false},presence:{key:id}}});N.ch=ch;N.joinedAt=Date.now();
-      ch.on('presence',{event:'sync'},()=>{const st=ch.presenceState();N.members=Object.values(st).map(a=>a[0]).filter(Boolean).sort((a,b)=>a.at-b.at||(a.id<b.id?-1:1));N.host=N.members.length>0&&N.members[0].id===id;N.onChange&&N.onChange()});
+    async submit(cls,sec){if(!sb||!N.name||SEL.my)return;const lap_ms=Math.round(sec*1000);if(lap_ms<8000||lap_ms>180000)return;try{await sb.from('laps').insert({player:id,name:N.name.slice(0,16),kart_class:cls,lap_ms,track:TRACK})}catch(e){}},
+    // what this driver is on, so the room can tell who still has to switch. A custom track travels as its share code.
+    mine:()=>({trk:TRACK,sel:SEL.my?'my':SEL.id,rev:REV,code:SEL.my?TrackLib.encode(SEL.my):undefined}),here:m=>!m.trk||m.trk===TRACK,
+    // a code room is open to every track and follows its host; quick race only looks for drivers on this track
+    join(code,at){if(!sb)return;N.leave();code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||'LOBBY';N.room=code;N.status='connecting';
+      const ch=sb.channel(code==='LOBBY'?'hks-'+TRACK+'-'+code:'fsk-room-'+code,{config:{broadcast:{self:false},presence:{key:id}}});N.ch=ch;N.joinedAt=at||Date.now();
+      ch.on('presence',{event:'sync'},()=>{const st=ch.presenceState();N.members=Object.values(st).map(a=>a[a.length-1]).filter(Boolean).sort((a,b)=>a.at-b.at||(a.id<b.id?-1:1));N.host=N.members.length>0&&N.members[0].id===id;N.onChange&&N.onChange()});
       ch.on('broadcast',{event:'state'},({payload:p})=>{if(!p||!p.id)return;const q=N.remote.get(p.id)||{buf:[]};q.buf.push({t:performance.now(),p});if(q.buf.length>12)q.buf.shift();q.last=p;N.remote.set(p.id,q)});
-      ch.on('broadcast',{event:'start'},({payload:p})=>{if(!p||!p.slots||!(id in p.slots))return;N.startAt=p.at;N.slots=p.slots;N.cls=p.cls;N.remote.clear();N.onStart&&N.onStart(p)});
-      ch.subscribe(async st=>{N.status=st==='SUBSCRIBED'?'connected':st.toLowerCase();if(st==='SUBSCRIBED')await ch.track({id,name:N.name||'Driver',at:N.joinedAt,liv:GARAGE});N.onChange&&N.onChange()})},
+      ch.on('broadcast',{event:'start'},({payload:p})=>{if(!p||!p.slots||!(id in p.slots)||p.trk&&p.trk!==TRACK)return;N.startAt=p.at;N.slots=p.slots;N.cls=p.cls;N.remote.clear();N.onStart&&N.onStart(p)});
+      ch.subscribe(async st=>{N.status=st==='SUBSCRIBED'?'connected':st.toLowerCase();if(st==='SUBSCRIBED')await ch.track({id,name:N.name||'Driver',at:N.joinedAt,liv:GARAGE,...N.mine()});N.onChange&&N.onChange()})},
     leave(){if(N.ch){try{N.ch.unsubscribe()}catch(e){}N.ch=null}N.room=null;N.members=[];N.host=false;N.remote.clear();N.status='not connected'},
-    startRace(cls){if(!N.ch||!N.host)return;const slots={};N.members.slice(0,6).forEach((m,i)=>slots[m.id]=i);const p={at:Date.now()+6000,slots,cls};
+    startRace(cls){if(!N.ch||!N.host)return;const slots={};N.members.filter(N.here).slice(0,6).forEach((m,i)=>slots[m.id]=i);const p={at:Date.now()+6000,slots,cls,trk:TRACK};
       N.ch.send({type:'broadcast',event:'start',payload:p});N.startAt=p.at;N.slots=slots;N.cls=cls;N.remote.clear();N.onStart&&N.onStart(p)},
     send(k){if(!N.ch)return;const now=performance.now();if(now-N.lastSend<66)return;N.lastSend=now;
       N.ch.send({type:'broadcast',event:'state',payload:{id,n:N.name||'Driver',x:+k.x.toFixed(3),y:+k.y.toFixed(3),p:+k.psi.toFixed(4),vx:+k.vx.toFixed(2),vy:+k.vy.toFixed(2),r:+k.r.toFixed(3),d:+k.delta.toFixed(3),th:+k.throttle.toFixed(2),
@@ -1418,13 +1422,13 @@ function netRemotes(dt){if(mode!=='online')return;const now=performance.now()-11
     k.x=P.x+(Q.x-P.x)*f;k.y=P.y+(Q.y-P.y)*f;k.psi=P.p+dp*f;k.vx=Q.vx;k.vy=Q.vy;k.r=Q.r;k.delta=Q.d;k.throttle=Q.th;k.wheelRot+=k.vx/.13*dt;
     const L=q.last;k.lap=L.lap;k.s=L.s;k.lapStart=L.ls?0:null;k.finished=!!L.f;k.finishT=L.ft;k.best=L.b;if(L.n)k.name=L.n;if(tr.h){k.hint=sIdx(k.s);C.settle(k,tr)}}}
 function onLine(k){const t=simTime;
-  if(k.lapStart!==null&&k.cp===3){const lap=t-k.lapStart;k.laps.push(lap);k.lap++;
-    if(!k.remote&&!(k===player&&TUNE.on())&&k.rec&&k.rec.length/4>=lap*30-3&&k.sec.every(v=>v!=null)&&(TB==null||lap<TB.lap)){const nm=k===player?(NET.name||'You'):k.name;
+  if(k.lapStart!==null&&k.cp===3){const lap=t-k.lapStart,part=!!k.part;k.part=false;k.laps.push(lap);k.lap++;// part: it was already past the line at the green flag, so this wasn't a full lap and can't be a best or a record
+    if(!part&&!k.remote&&!(k===player&&TUNE.on())&&k.rec&&k.rec.length/4>=lap*30-3&&k.sec.every(v=>v!=null)&&(TB==null||lap<TB.lap)){const nm=k===player?(NET.name||'You'):k.name;
       TB={lap,t:k.rec.slice(),sec:k.sec.slice(),name:nm,mine:k===player};store.set(TBKEY(),TB);showTB();if(k===player)NET.recPut(kclass,TB);else note('Track record · '+nm+' '+fmt(lap),4)}
-    if(k===player){$('last').textContent=fmt(lap);const isBest=k.best==null||lap<k.best;
+    if(k===player){$('last').textContent=fmt(lap);const isBest=!part&&(k.best==null||lap<k.best);
       if(isBest){k.best=lap;$('best').textContent=fmt(lap);if(!TUNE.on())NET.submit(kclass,lap);if(mode==='practice'&&!TUNE.on()){bestRec={lap,t:curRec.slice(),sec:k.sec.slice()};bestSec=k.sec.slice();store.set('hks-ghost-'+TKEY+'-'+kclass,bestRec)}flash('Best lap',fmt(lap))}
-      else flash(fmt(lap),'+'+(lap-k.best).toFixed(3))}
-    else if(k.best==null||lap<k.best)k.best=lap;
+      else flash(fmt(lap),k.best==null?'':'+'+(lap-k.best).toFixed(3))}
+    else if(!part&&(k.best==null||lap<k.best))k.best=lap;
     if(isRace()&&k.lap>=raceLapsN()&&!k.finished){k.finished=true;k.finishT=mode==='online'?t-NET.goSim:t}
     if(mode==='practice'&&k===player&&k.lap>=raceLaps&&!k.finished){k.finished=true;k.finishT=t;flash('Chequered flag',raceLaps+' laps done'+(HASPIT?' · return to the pits':''));note(HASPIT?'Session over · cool-down lap, then stop in the pits':'Session over · results in a moment',8)}}
   k.lapStart=t;k.cp=0;k.secStart=t;k.rec=[];if(k===player){curRec=[];[...$('sectors').children].forEach(e=>e.classList.add('old'))}}
@@ -1470,7 +1474,7 @@ function formation(dt){FORM.t+=dt;const ai=karts.filter(k=>k.ai).sort((a,b)=>a.g
   note(!player.leftPit?'The field is forming up · leave the pit lane now':sDiff(player.s,sL)>.5?'Drop back · no passing the pole kart before the green':
     off<-12?'Catch up to your slot · P'+(player.gridSlot+1):ps.b>0?'Two by two · hold your slot · green at the line':'Rolling start next · hold P'+(player.gridSlot+1)+' behind the field');
   if(FORM.leadPrev>LEN-30&&sL<30){// green flag: pole kart is over the line
-    for(const k of karts){k.lap=0;k.laps=[];k.cp=0;k.prevS=k.s;k.finished=false;k.lapStart=k===lead||(k.s<LEN/2&&sDiff(k.s,0)>=0)?simTime:null;k.secStart=simTime;k.hist=null;k.hi=-1;k.pb=[null,null,null];SES.best=[null,null,null];
+    for(const k of karts){k.lap=0;k.laps=[];k.cp=0;k.prevS=k.s;k.finished=false;k.lapStart=k===lead||(k.s<LEN/2&&sDiff(k.s,0)>=0)?simTime:null;k.part=k!==lead&&k.lapStart!==null;k.secStart=simTime;k.hist=null;k.hi=-1;k.pb=[null,null,null];SES.best=[null,null,null];
       if(k.ai){if(!PIT.isPit(k.x,k.y))k.ai.path=null;k.ai.formation=false;k.ai.roll=null;k.ai.li=null;k.ai.offTarget=0}}
     raceState='go';NET.goSim=simTime;FORM.on=false;SLOTMARK.visible=false;note('');flash('Green flag','race on');
     $('lights').hidden=false;$('lights').querySelectorAll('i').forEach(i=>i.className='green')}

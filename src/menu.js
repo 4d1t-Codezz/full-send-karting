@@ -5,7 +5,7 @@ function toast(t,sec=4){const el=$('toast');el.textContent=t;el.hidden=!t;clearT
 const press=(el,v)=>el.setAttribute('aria-pressed',v?'true':'false');
 const trackName=t=>t.my?t.my.name:t.city+(t.no?' '+t.no:''),trackPlace=t=>t.my?'Your track':t.st+(t.no?' · track '+t.no:'');
 // the page reloads on the new track, then comes back to the same menu page
-function loadTrack(v,page='drive',rev=REV){store.set('hks-track',v);store.set('hks-rev',rev);try{sessionStorage.setItem('fsk-page',page)}catch(e){}
+function loadTrack(v,page='drive',rev=REV){store.set('hks-track',v);store.set('hks-rev',rev);try{sessionStorage.setItem('fsk-page',page);if(NET.room&&NET.room!=='LOBBY')sessionStorage.setItem('fsk-room',JSON.stringify([NET.room,NET.joinedAt]))}catch(e){}// changing track keeps your place in the room
   const c=CITIES.find(t=>t.id===v),r=v.startsWith('my:')&&MINE.get(v.slice(3));$('bootMsg').textContent='Building '+(c?trackName(c):r?r.T.name:'the track')+'…';$('boot').hidden=false;setTimeout(()=>location.reload(),30)}
 // little map of a track from its outline [x, z, x, z, …]; the first point is the start line
 function outline(svg,o,w){const X=o.filter((_,i)=>i%2===0),Z=o.filter((_,i)=>i%2===1),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Z),d=Math.max(...Z),S=Math.max(b-a,d-c)+w*2,lw=Math.max(3.2,w/S*100);
@@ -115,17 +115,26 @@ $('shClose').onclick=()=>{$('share').hidden=true};$('share').onclick=e=>{if(e.ta
 
 // ---- Online page
 $('dName').value=NET.name;$('dName').oninput=e=>{NET.name=e.target.value.trim().slice(0,16);store.set('hks-name',NET.name)};
-function netUI(){const g=$('goNet');$('netTrack').textContent=trackName(SEL)+(REV?', reversed':'')+', '+C.KARTS[kclass].name+' karts. A room only finds drivers on the same track and direction.';
+function netUI(){const g=$('goNet');$('netTrack').textContent=trackName(SEL)+(REV?', reversed':'')+', '+C.KARTS[kclass].name+' karts. Quick race finds drivers on this track. A room with a code races on whatever track its host has picked.';
   for(const id of['bQuick','bCreate','bJoin','roomCode'])$(id).disabled=!NET.on;
+  $('netSwitch').hidden=true;
   if(!NET.on){$('netStatus').textContent='online play is not set up in this build';g.textContent='Online unavailable';g.disabled=true;$('netPlayers').textContent='';return}
   $('netStatus').textContent=NET.room?(NET.room==='LOBBY'?'quick race':'code '+NET.room)+' · '+(NET.status||''):'not connected';
-  $('netPlayers').innerHTML=NET.members.map((m,i)=>'<li>'+(i===0?'★ ':'')+esc(m.name||'Driver')+(m.id===NET.id?' (you)':'')+'</li>').join('');
-  g.disabled=!NET.room||!NET.host;g.textContent=!NET.room?'Join a room first':NET.host?'Start race ('+Math.min(6,NET.members.length)+(NET.members.length===1?' driver)':' drivers)'):'Waiting for the host to start'}
+  const host=NET.members[0],th=host&&!NET.host?memberTrack(host):null,on=NET.members.filter(NET.here),away=NET.members.length-on.length;
+  $('netPlayers').innerHTML=NET.members.map((m,i)=>'<li>'+(i===0?'★ ':'')+esc(m.name||'Driver')+(m.id===NET.id?' (you)':'')+(NET.here(m)?'':' <small>on '+esc((memberTrack(m)||{name:'another track'}).name)+'</small>')+'</li>').join('');
+  const sw=!!host&&!NET.host&&!NET.here(host);if(sw){$('netSwitch').hidden=false;$('netSwMsg').textContent=th?'This room is racing on '+th.name+'.':'This room is on a track your version of the game doesn\'t have.';$('netSw').hidden=!th;$('netSw').textContent=th?'Switch to '+th.name:'';$('netSw').onclick=()=>switchTo(th)}
+  g.disabled=!NET.room||!NET.host;g.textContent=!NET.room?'Join a room first':NET.host?'Start race ('+Math.min(6,on.length)+(on.length===1?' driver)':' drivers)'):sw?'Switch track to race':'Waiting for the host to start';
+  if(NET.host&&away){$('netSwitch').hidden=false;$('netSw').hidden=true;$('netSwMsg').textContent=(away===1?'One driver still has':away+' drivers still have')+' to switch to your track. They miss the race if you start now.'}}
+// what another driver says they are on: only ever a track this game knows, or a custom one that passes every check
+function memberTrack(m){if(m.sel==='my'){const c=String(m.code||'').slice(0,TrackLib.LIM.code);if(memberTrack.c!==c){memberTrack.c=c;memberTrack.T=null;try{const T=TrackLib.decode(c);if(!TrackLib.check(T).length)memberTrack.T=T}catch(e){}}const T=memberTrack.T;return T?{T,rev:!!m.rev,name:T.name+(m.rev?', reversed':'')}:null}
+  const t=CITIES.find(t=>t.id===m.sel);return t?{id:t.id,rev:!!m.rev,name:trackName(t)+(m.rev?', reversed':'')}:null}
+function switchTo(t){let v=t.id;if(t.T){try{v='my:'+MINE.add(t.T)}catch(e){toast(e.message);return}}loadTrack(v,'online',t.rev)}
 NET.onChange=netUI;NET.onStart=p=>{if(CLS_HINT[p.cls])setClass(p.cls,true);mode='online';startSession()};
 const code6=()=>Array.from({length:6},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
 const joinRoom=c=>{if(!NET.name){$('dName').focus();toast('Enter a driver name first.');return}$('roomCode').value=c==='LOBBY'?'':c;NET.join(c);netUI()};
 $('bJoin').onclick=()=>{if(!$('roomCode').value.trim()){$('roomCode').focus();return}joinRoom($('roomCode').value)};$('bCreate').onclick=()=>joinRoom(code6());$('bQuick').onclick=()=>joinRoom('LOBBY');
 $('goNet').onclick=()=>{if(NET.host)NET.startRace(kclass)};
+try{const r=JSON.parse(sessionStorage.getItem('fsk-room'));sessionStorage.removeItem('fsk-room');if(r&&NET.on&&NET.name){$('roomCode').value=r[0];NET.join(String(r[0]),+r[1]||0)}}catch(e){}
 
 // ---- Lap times page
 async function refreshLB(){const body=$('lbBody'),note=$('lbNote'),cls=kclass;$('lbClass').textContent=trackName(SEL)+(REV?', reversed':'')+', '+C.KARTS[cls].name;
