@@ -486,7 +486,23 @@ const DETAIL=(()=>{const S=512,hA=vnoise(32,5),hB=vnoise(128,9),hC=vnoise(512,13
     const v=Math.max(0,Math.min(255,(.5+(H[i]-.5)*.9)*255));im2.data[i*4]=im2.data[i*4+1]=im2.data[i*4+2]=v;im2.data[i*4+3]=255}
   g.putImageData(im,0,0);g2.putImageData(im2,0,0);const n=new THREE.CanvasTexture(nc),gr=new THREE.CanvasTexture(gc);
   for(const t of[n,gr]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXANI}return{normal:n,grain:gr}})();
+// Sheen of the ceiling lamps on the floor, worked out per pixel: every panel is a rectangle of light seen in a rough
+// surface, so it comes out as a soft streak towards the camera that melts into its neighbours instead of a row of spots. Fast graphics leave it out.
+const SHINE={day:1.2,night:.01,grid:{value:new THREE.Vector4()},lamp:{value:new THREE.Vector2(10,OUT?0:1.2)},
+ pars:`uniform vec4 shGrid;uniform vec2 shLamp;varying vec3 vShP;
+vec3 lampShine(vec3 N,float rough){if(shLamp.y<=0.)return vec3(0.);
+ vec3 V=normalize(cameraPosition-vShP);float nv=max(dot(N,V),.03),a=clamp(rough*rough*.5,.24,.5),a2=a*a,H=shLamp.x-vShP.y;
+ vec3 R=reflect(-V,N);vec2 q=R.xz/max(R.y,.3)*H,c=(vShP.xz+q-shGrid.xy)/vec2(7.,9.),c0=floor(c+.5);float s=0.;
+ for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 g=c0+vec2(float(i),float(j));if(g.x<0.||g.y<0.||g.x>shGrid.z||g.y>shGrid.w)continue;
+  vec2 w=clamp(2.5-abs(g-c),0.,1.);vec2 o=shGrid.xy+g*vec2(7.,9.)-vShP.xz;o+=clamp(q-o,vec2(-1.2,-.275),vec2(1.2,.275));
+  vec3 L=vec3(o.x,H,o.y);float l2=dot(L,L);L*=inversesqrt(l2);vec3 h=normalize(L+V);float n2=dot(N,h);n2*=n2;
+  s+=exp((n2-1.)/(a2*n2))/(a2*n2*n2)*(.04+.96*pow(1.-max(dot(V,h),0.),5.))*w.x*w.y*L.y/l2;}
+ float k=a*.5;return vec3(9.,8.7,8.2)*(s*shLamp.y*1.32/12.566/(nv*(1.-k)+k));}
+`};
 function detailed(mat,scale,grainAmt){mat.onBeforeCompile=sh=>{sh.uniforms.detailScale={value:scale};sh.uniforms.grainMap={value:DETAIL.grain};
+  if(!OUT&&GFX.ultra){sh.uniforms.shGrid=SHINE.grid;sh.uniforms.shLamp=SHINE.lamp;
+    sh.vertexShader='varying vec3 vShP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vShP=(modelMatrix*vec4(transformed,1.)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('void main() {',SHINE.pars+'void main() {').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directSpecular+=lampShine(inverseTransformDirection(normalize(vNormal)*(gl_FrontFacing?1.:-1.),viewMatrix),roughnessFactor);')}
   sh.fragmentShader='uniform float detailScale;uniform sampler2D grainMap;\n'+sh.fragmentShader
     .replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.split('texture2D( normalMap, vUv )').join('texture2D( normalMap, vUv * detailScale )'))
     .replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb *= '+(1-grainAmt).toFixed(3)+' + '+(2*grainAmt).toFixed(3)+' * texture2D( grainMap, vUv * detailScale * 1.73 ).r;')};return mat}
@@ -496,7 +512,7 @@ const BUMPS=!HOU?[]:(()=>{const P=PROF.adult,mins=[];for(let i=0;i<N;i++){const 
   const apexes=[];for(const i of mins)if(!apexes.length||line.s[i]-line.s[apexes[apexes.length-1]]>15)apexes.push(i);
   return apexes.slice(-2).map(i=>{let j=i,acc=0;while(acc<9){j=C.wrap(j-1,N);acc+=line.s[j+1]-line.s[j]}return{x:line.x[j],y:line.y[j],r:13}})})();
 
-const HALL={W:EXT.b-EXT.a+34,D:EXT.d-EXT.c+34,HT:10+(TOP>.5?TOP+1:0)};HALL.LY=HALL.HT-2.3;const LIGHTS=[];if(!OUT){const nx=Math.ceil(HALL.W/7),nz=Math.ceil(HALL.D/9);for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)LIGHTS.push([cx-HALL.W/2+3.5+i*7,-cy-HALL.D/2+4.5+j*9])}
+const HALL={W:EXT.b-EXT.a+34,D:EXT.d-EXT.c+34,HT:10+(TOP>.5?TOP+1:0)};HALL.LY=HALL.HT-2.3;const LIGHTS=[];if(!OUT){const nx=Math.ceil(HALL.W/7),nz=Math.ceil(HALL.D/9);for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)LIGHTS.push([cx-HALL.W/2+3.5+i*7,-cy-HALL.D/2+4.5+j*9]);SHINE.grid.value.set(cx-HALL.W/2+3.5,-cy-HALL.D/2+4.5,nx-1,nz-1);SHINE.lamp.value.x=HALL.LY}
 const POOL=(()=>{const g=1,x0=FLOOR.x0-2,z0=FLOOR.z0-2,nx=Math.ceil(FLOOR.w*FLOOR.res/g)+5,nz=Math.ceil(FLOOR.h*FLOOR.res/g)+5,A=new Float32Array(nx*nz);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*g,z=z0+j*g;let s=0;for(const [lx,lz] of LIGHTS){const d2=(x-lx)**2+(z-lz)**2;if(d2<120)s+=Math.exp(-d2/(2*3.4*3.4))}A[j*nx+i]=Math.min(1.2,s)}
   if(OUT)return()=>1;return(x,z)=>{let fx=(x-x0)/g,fz=(z-z0)/g;fx=Math.max(0,Math.min(nx-1.001,fx));fz=Math.max(0,Math.min(nz-1.001,fz));const i=fx|0,j=fz|0,u=fx-i,v=fz-j,o=j*nx+i;return .76+.34*((A[o]*(1-u)+A[o+1]*u)*(1-v)+(A[o+nx]*(1-u)+A[o+nx+1]*u)*v)}})();
 // ---- Spare-kart stalls behind the pit wall: blue paint, white diagonal dividers, karts parked herringbone (x, z in metres)
@@ -656,7 +672,7 @@ const NIGHT=(()=>{const U={time:{value:0}};const pat='vec3 led(float a,float t){
     fragmentShader:'uniform float time;varying float vA;varying float vD;'+pat+'void main(){float f=pow(max(0.,1.-vD),2.2);gl_FragColor=vec4(led(vA,time)*f*.34,1.);}'});
   const mk=(P,A,D,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('a',new THREE.Float32BufferAttribute(A,1));if(D)g.setAttribute('d',new THREE.Float32BufferAttribute(D,1));const m=new THREE.Mesh(g,mat);m.visible=false;m.frustumCulled=false;scene.add(m);return m};
   const strip=mk(LEDS.p,LEDS.a,null,sm),glow=mk(LEDS.g,LEDS.ga,LEDS.gd,gm);glow.renderOrder=3;
-  return{on:false,U,also:[],set(on){this.on=on;strip.visible=glow.visible=on;scene.environment=on?ENVS.night:ENVS.day;sun.intensity=on?.08:DAY.sun;HEMI.intensity=on?.05:DAY.hemi;if(HALL.lm)HALL.lm.color.setRGB(on?.06:9,on?.06:8.7,on?.06:8.2);REFL.mesh.visible=!on;if(SKY){SKY.set(on);scene.fog.color.setHex(on?0x04060a:0xb9cfe0)}for(const f of NIGHT.also)f(on);
+  return{on:false,U,also:[],set(on){this.on=on;strip.visible=glow.visible=on;scene.environment=on?ENVS.night:ENVS.day;sun.intensity=on?.08:DAY.sun;HEMI.intensity=on?.05:DAY.hemi;if(HALL.lm)HALL.lm.color.setRGB(on?.06:9,on?.06:8.7,on?.06:8.2);SHINE.lamp.value.y=on?SHINE.night:SHINE.day;if(SKY){SKY.set(on);scene.fog.color.setHex(on?0x04060a:0xb9cfe0)}for(const f of NIGHT.also)f(on);
     scene.background.setHex(on?0x020305:0x07080a);if(POST)POST.grade.uniforms.exposure.value=on?1.1:DAY.exp;else renderer.toneMappingExposure=on?1.1:DAY.exp;store.set('hks-night',on)}}})();
 function flat(w,l,mat,x,y,ang,h=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(l,w),mat);m.rotation.x=-Math.PI/2;m.rotation.z=ang;m.position.set(x,0.004+h,-y);m.receiveShadow=true;scene.add(m);return m}
 {const w=tr.wl[0]+tr.wr[0],mid=(tr.wl[0]-tr.wr[0])/2,nq=Math.round(w/.36),c=document.createElement('canvas');c.width=64;c.height=nq*32;const g=c.getContext('2d');
@@ -814,12 +830,6 @@ function sceneryOf(ITEMS3,into,game){const upd=[],M4=new THREE.Matrix4(),Q=new T
   return{update(cam){for(const f of upd)f(cam)}}}
 const SCENERY=sceneryOf(ITEMS3,scene,true);
 
-// ---- Glossy floor: view-dependent reflections of the ceiling panels (soft streaks stretched toward the camera).
-const REFL=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const rg=g.createRadialGradient(64,64,1,64,64,63);rg.addColorStop(0,'rgba(255,250,240,1)');rg.addColorStop(.2,'rgba(255,250,240,.45)');rg.addColorStop(.55,'rgba(255,250,240,.1)');rg.addColorStop(1,'rgba(255,250,240,0)');g.fillStyle=rg;g.fillRect(0,0,128,128);
-  const mat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),color:new THREE.Color(.16,.155,.15),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-1});
-  const im=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),mat,LIGHTS.length);im.frustumCulled=false;im.renderOrder=2;scene.add(im);const mt=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new THREE.Vector3(),s=new THREE.Vector3();
-  return{mesh:im,update(cam){const C0=cam.position,h=Math.max(.2,C0.y);LIGHTS.forEach(([x,z],i)=>{const ly=HALL.LY,t=h/(h+ly);const px=C0.x+(x-C0.x)*t,pz=C0.z+(z-C0.z)*t;const dx=C0.x-px,dz=C0.z-pz,d=Math.hypot(dx,dz);
-      const len=1.6+d*.42,wid=.9+d*.02;e.set(-Math.PI/2,Math.atan2(-dx,-dz),0,'YXZ');q.setFromEuler(e);p.set(px,.007,pz);s.set(wid,len,1);if(d>70)s.set(0,0,0);mt.compose(p,q,s);im.setMatrixAt(i,mt)});im.instanceMatrix.needsUpdate=true}}})();
 // ---- Karts: CIK-style racing kart. Lofted plastic bodywork (front bumper, nose, nassau panel, side pods, wraparound
 // rear bumper) with livery, bucket seat, chrome-moly frame, rear axle with brake disc and motor, battery packs, slick tyres
 // with moulded sidewalls on 5-spoke rims, and a driver in street clothes, rental helmet, arms working the wheel.
@@ -1563,7 +1573,6 @@ function render(dt){PITPROPS.update();if(SKY)SKY.dome.position.copy(camera.posit
         ghostMesh.position.set(x,tr.h?hAt(sIdx(R[a+3])):0,-y);ghostMesh.rotation.y=R[a+2]+dp*f;show=true}}ghostMesh.visible=show&&GHOSTON}
   if(running&&!paused&&dt)effects(Math.min(dt,.1));
   NIGHT.U.time.value=performance.now()/1000%3600;
-  REFL.update(camera);
   if(POST){const U=POST.grade.uniforms,hm=running&&camMode===0;U.time.value=(performance.now()/1000)%1000;U.helmet.value=hm?1:0;U.aspect.value=camera.aspect;U.speed.value=hm&&player?Math.min(1,Math.abs(player.vx)/15.6)*.022:0;U.vig.value=hm?.55:.42;POST.comp.render()}else renderer.render(scene,camera)}
 const mapC=$('map'),mg=mapC.getContext('2d');let mapScale=1,mapOx=0,mapOy=0,mapBg=null;
 function setupMap(){const dpr=Math.min(devicePixelRatio||1,2);const w=mapC.clientWidth||150,h=mapC.clientHeight||200;mapC.width=Math.max(1,Math.round(w*dpr));mapC.height=Math.max(1,Math.round(h*dpr));
