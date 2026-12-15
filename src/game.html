@@ -61,7 +61,7 @@ input[type=range]{width:100%;accent-color:var(--led);margin:8px 0 2px;height:28p
 #lights{top:16%;left:50%;transform:translateX(-50%);display:flex;gap:10px}
 #lights i{width:34px;height:34px;border-radius:50%;background:#2a1215;border:3px solid #111}
 #lights i.red{background:#ff2a35;box-shadow:0 0 18px #ff2a35} #lights i.green{background:#2bff7a;box-shadow:0 0 18px #2bff7a}
-#tools{position:fixed;top:calc(84px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:6px;z-index:5}
+#tools{position:fixed;top:calc(96px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:6px;z-index:5}
 #tune{position:fixed;right:12px;top:60px;bottom:12px;width:min(340px,calc(100vw - 24px));overflow:auto;z-index:30;padding:12px 14px;background:rgba(10,13,18,.92);border:1px solid var(--line);border-radius:8px;font:12px var(--mono);color:var(--ink)}
 #tune .tuneHead{display:flex;align-items:center;gap:8px;margin-bottom:8px}#tune .tuneHead b{font:700 14px var(--display);letter-spacing:.1em;text-transform:uppercase}#tune .tuneHead span{color:var(--dim);flex:1}
 #tune .tr{margin:9px 0 2px}#tune .tl{display:flex;justify-content:space-between;gap:8px}#tune .tl em{font-style:normal;color:var(--dim)}#tune .tl output{color:#7fd0ff}#tune .tl output.ch{color:#ffcf5a}
@@ -73,7 +73,11 @@ h1{margin:0;font:800 clamp(38px,8vw,60px)/.95 var(--display);letter-spacing:.01e
 .opt{flex:1;min-width:150px;text-align:left;background:#121920;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:9px 12px;cursor:pointer;font:700 17px var(--display)}
 .opt small{display:block;font:500 12px/1.35 system-ui,sans-serif;color:var(--dim);margin-top:2px}
 .opt[aria-pressed=true]{border-color:var(--led);box-shadow:inset 0 0 0 1px var(--led);background:#0e2230}
-.inmenu .hud,.inmenu #tools,.inmenu #touch,.inmenu #tune{visibility:hidden}
+.inmenu .hud,.inmenu #tools,.inmenu #touch,.inmenu #tune,.inmenu #tour{visibility:hidden}
+#tools .tbtn{display:flex;justify-content:space-between;align-items:center;gap:8px}#tools .tbtn[data-key]::after{content:attr(data-key);font:600 11px/1 var(--mono);letter-spacing:0;text-transform:none;background:#26313b;border-radius:3px;padding:3px 5px;color:#d5dfe6}@media (pointer:coarse){#tools .tbtn[data-key]::after{display:none}}
+#tour{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 470px));min-width:300px;box-sizing:border-box;z-index:6;padding:13px 16px 12px;background:rgba(10,14,19,.9)}
+.tourH{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.tourH b{font:800 22px/1.1 var(--display)}.tourH span{font:600 12px var(--mono);color:#a3b0bb;white-space:nowrap}#tour.done .tourH b{color:var(--good)}
+#tourTxt{margin:6px 0 11px;font:500 15px/1.5 system-ui,sans-serif;color:#d5dfe6}#tourTxt kbd{font-size:13px;padding:1px 6px}.tourB{display:flex;justify-content:space-between;gap:8px}.tourB .tbtn{letter-spacing:.04em;text-transform:none;font-size:15px}.tbtn.pri{background:var(--led);border-color:var(--led);color:#03131c;margin-left:auto}.touring #secPop{visibility:hidden}
 #boot{position:fixed;inset:0;z-index:50;background:#07090c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font:800 44px/1 var(--display)}#boot em,.logo em,h1 em{font-style:normal;color:var(--led)}#boot span{font:500 15px system-ui,sans-serif;color:var(--dim)}
 #menu{position:fixed;inset:0;z-index:10;overflow:hidden;touch-action:none}
 #mainCard{position:absolute;inset:0;display:flex;flex-direction:column;background:linear-gradient(90deg,rgba(7,9,12,.9) 0,rgba(7,9,12,.8) 420px,rgba(7,9,12,0) 760px)}
@@ -119,7 +123,9 @@ svg .rd{fill:none;stroke:#eef3f7;stroke-linejoin:round;stroke-linecap:round}svg 
 #gPresets{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#gPresets button{all:unset;box-sizing:border-box;cursor:pointer;width:54px;height:34px;border-radius:5px;border:1px solid rgba(255,255,255,.22)}
 .vols{display:flex;gap:14px;margin-top:7px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px;margin-top:16px;align-items:start}.box{padding:16px 18px}
-.tbl{width:100%;border-collapse:collapse;margin-top:6px;font:500 14px/1.4 system-ui,sans-serif}.tbl td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}.tbl td.t{font:600 14px/1.5 var(--mono);text-align:right;padding-right:0;white-space:nowrap}.keys td:first-child{white-space:nowrap}
+.tbl{width:100%;border-collapse:collapse;margin-top:6px;font:500 14px/1.4 system-ui,sans-serif}.tbl td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}.tbl td.t{font:600 14px/1.5 var(--mono);text-align:right;padding-right:0;white-space:nowrap}.keys td small{display:block;font-size:12.5px;color:#a3b0bb}.keys td:last-child{padding-right:0}#keyRows td:last-child{text-align:right;white-space:nowrap}.keys.fixed td:first-child{white-space:nowrap;padding-right:18px}.keyBtns{margin:10px 0 0}.keyBtns .btn{margin:0;flex:0 1 auto;padding:9px 14px}
+.key{all:unset;box-sizing:border-box;cursor:pointer;min-width:30px;margin-left:5px;padding:4px 8px;text-align:center;font:600 13px/1.3 var(--mono);background:#1b232b;border:1px solid #3d4c59;border-bottom-width:2px;border-radius:5px;color:var(--ink)}.key:hover{border-color:var(--led)}.key:focus-visible{outline:2px solid var(--led);outline-offset:2px}.key.add{background:none;border-color:transparent;color:#a3b0bb}.key.none{border-color:var(--slow);color:var(--slow);font-family:system-ui,sans-serif}.key.wait{background:var(--led);border-color:var(--led);color:#03131c;font-family:system-ui,sans-serif}
+.lnk{all:unset;cursor:pointer;display:block;margin:2px 0 14px;font:700 16px var(--display);color:var(--led)}.lnk:hover{text-decoration:underline}.lnk:focus-visible{outline:2px solid var(--led);outline-offset:3px;border-radius:3px}
 kbd{font:600 12px var(--mono);background:#1b232b;border:1px solid #33404b;border-radius:3px;padding:1px 5px;color:var(--ink)}
 .phys{margin:8px 0 0;padding-left:18px;color:#b9c5ce;font:500 13.5px/1.5 system-ui,sans-serif}.phys li{margin-bottom:5px}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:7px}.opt{min-width:0}
@@ -133,14 +139,15 @@ kbd{font:600 12px var(--mono);background:#1b232b;border:1px solid #33404b;border
 .pcs button:hover{border-color:rgba(140,190,220,.45);color:var(--ink)}.pcs button[aria-pressed=true]{border-color:var(--led);box-shadow:inset 0 0 0 1px var(--led);color:var(--ink)}.pcs button:focus-visible{outline:2px solid var(--led);outline-offset:2px}.pcs svg{width:40px;height:30px;fill:none;stroke:#eef3f7;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .sl{display:block;margin-top:12px;font:500 14px/1.4 system-ui,sans-serif;color:#b9c5ce}.sl b{float:right;font:600 14px/1.4 var(--mono);color:var(--ink)}.sl input{width:100%}
 .eStat{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font:500 13.5px/1.45 system-ui,sans-serif;color:#b9c5ce}#eProb{list-style:none;margin:6px 0 0;padding:0}#eProb button{all:unset;cursor:pointer;display:block;box-sizing:border-box;width:100%;padding:6px 9px;margin-top:4px;border-radius:5px;background:rgba(224,48,58,.16);color:#ffc9cc}#eProb button:hover{background:rgba(224,48,58,.28)}#eProb button:focus-visible{outline:2px solid var(--led)}
-.eGo .btn{margin:0;flex:0 1 92px}#share{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:16px;background:rgba(7,9,12,.7)}#share[hidden]{display:none}#share .card{width:min(460px,100%);box-sizing:border-box;background:#0f151b}#shCode{width:100%;box-sizing:border-box;margin:12px 0;resize:none;font:500 12.5px/1.45 var(--mono);word-break:break-all;-webkit-user-select:text;user-select:text}
+.eGo .btn{margin:0;flex:0 1 92px}#share,#hello{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:16px;background:rgba(7,9,12,.7)}#hello h2{margin:0}#hello .btns{margin:18px 0 0}#hello .btns>*{margin:0}#hello .btn{flex:0 1 110px}#share .card,#hello .card{width:min(460px,100%);box-sizing:border-box;background:#0f151b}#shCode{width:100%;box-sizing:border-box;margin:12px 0;resize:none;font:500 12.5px/1.45 var(--mono);word-break:break-all;-webkit-user-select:text;user-select:text}
 .codeRow{display:flex;gap:8px;margin-top:12px;max-width:560px}.codeRow[hidden]{display:none}.codeRow .txt{flex:1;margin:0}.codeRow .btn{flex:none;margin:0}
 .tcard .tmain{all:unset;cursor:pointer;display:flex;flex-direction:column;flex:1}.tcard .tmain:focus-visible{outline:2px solid var(--led);outline-offset:4px;border-radius:4px}
 #results button{text-align:center}#results table{width:100%;border-collapse:collapse;font:500 15px var(--mono);margin:10px 0}
 #results td{padding:4px 6px;border-bottom:1px solid var(--line)} #results tr.me td{color:var(--led)}
 .tc{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:74px;height:74px;border-radius:50%;background:rgba(20,28,36,.55);border:1px solid var(--line);color:var(--ink);font:800 16px var(--display);display:grid;place-items:center;touch-action:none;z-index:4}
 .tc.down{background:rgba(25,195,255,.35)}
-@media (max-width:640px){#ivl{top:calc(118px + env(safe-area-inset-top,0px));font-size:11px}#ivl div{padding:4px 6px;gap:4px}#ivl div span{display:none}#secPop{top:calc(160px + env(safe-area-inset-top,0px));font-size:13px}#note{top:calc(310px + env(safe-area-inset-top,0px));font-size:14px}#tower{display:none}#map{width:110px;height:146px;bottom:auto;top:calc(150px + env(safe-area-inset-top,0px))}#cur{font-size:26px}#timing{min-width:150px;padding:8px 10px}#spd{font-size:40px}#msg{font-size:40px}#dash{bottom:calc(104px + env(safe-area-inset-bottom,0px))}}
+@media (max-height:460px){#tools{top:calc(90px + env(safe-area-inset-top,0px));gap:4px}#tools .tbtn{padding:5px 9px}}
+@media (max-width:640px){#ivl{top:calc(118px + env(safe-area-inset-top,0px));font-size:11px}#ivl div{padding:4px 6px;gap:4px}#ivl div span{display:none}#secPop{top:calc(160px + env(safe-area-inset-top,0px));font-size:13px}#note{top:calc(310px + env(safe-area-inset-top,0px));font-size:14px}#tower{display:none}#tour{left:12px;right:126px;width:auto;min-width:0;transform:none;top:calc(96px + env(safe-area-inset-top,0px));padding:11px 13px}.touring #map{visibility:hidden}.touring #timing .row,.touring #sectors{display:none}#tools .tbtn{font-size:12px;letter-spacing:.06em}#map{width:110px;height:146px;bottom:auto;top:calc(150px + env(safe-area-inset-top,0px))}#cur{font-size:26px}#timing{min-width:150px;padding:8px 10px}#spd{font-size:40px}#msg{font-size:40px}#dash{bottom:calc(104px + env(safe-area-inset-bottom,0px))}}
 </style>
 
 <canvas id="view"></canvas>
@@ -169,12 +176,13 @@ kbd{font:600 12px var(--mono);background:#1b232b;border:1px solid #33404b;border
 <div id="lower3" class="hud pane" hidden></div>
 <div id="tools" hidden>
   <button class="tbtn" id="bCam" type="button">Cam</button>
-  <button class="tbtn" id="bReset" type="button">Reset</button>
+  <button class="tbtn" id="bReset" type="button">Reset kart</button>
   <button class="tbtn" id="bMute" type="button">Sound</button>
   <button class="tbtn" id="bTune" type="button">Tune</button>
   <button class="tbtn" id="bMenu" type="button">Menu</button>
 </div>
 <div id="tune" class="pane" hidden><div class="tuneHead"><b>Handling tune</b><span id="tuneCls"></span><button class="tbtn" id="tuneX" type="button">×</button></div><div id="tuneRows"></div><div class="tuneBtns"><button class="tbtn" id="tuneCopy" type="button">Copy settings</button><button class="tbtn" id="tuneReset" type="button">Reset all</button></div><p class="tuneNote">Changes apply instantly while you drive. Tuned laps don't count for the leaderboard or track record.</p></div>
+<div id="tour" class="pane" role="status" hidden><div class="tourH"><b id="tourT"></b><span id="tourN"></span></div><p id="tourTxt"></p><div class="tourB"><button class="tbtn" id="tourEnd" type="button">End walkthrough</button><button class="tbtn pri" id="tourNext" type="button">Next</button></div></div>
 <div id="touch" hidden>
   <div class="tc" id="tL" style="left:max(16px,env(safe-area-inset-left,0px))">◀</div>
   <div class="tc" id="tR" style="left:calc(max(16px,env(safe-area-inset-left,0px)) + 86px)">▶</div>
@@ -226,6 +234,7 @@ kbd{font:600 12px var(--mono);background:#1b232b;border:1px solid #33404b;border
         <button class="tog" type="button" id="oStand" aria-pressed="false">Standing start<small>Lights out from the grid</small></button>
         <button class="tog" type="button" id="oRev" aria-pressed="false">Reverse grid<small>Fastest drivers start at the back</small></button>
       </div>
+      <button class="lnk" type="button" id="oTour">New here? Take the driving walkthrough</button>
       <div class="gobar"><button class="go" id="bResume" type="button" hidden>Resume</button><button class="go" id="go" type="button">Drive</button></div>
     </section>
 
@@ -322,21 +331,18 @@ kbd{font:600 12px var(--mono);background:#1b232b;border:1px solid #33404b;border
           <div class="grp"><div class="lbl">Graphics</div><div class="opts">
             <button class="opt" type="button" id="gUltra" aria-pressed="true">Ultra<small>HDR bloom, film grade, soft shadows</small></button>
             <button class="opt" type="button" id="gFast" aria-pressed="false">Fast<small>Older laptops and phones (reloads)</small></button></div></div>
+          <div class="grp togs"><button class="tog" type="button" id="oSteady" aria-pressed="false">Steady camera<small>No shaking, bouncing or tilting in the helmet view. Turn it on if the ride makes you feel sick</small></button></div>
         </div>
         <div class="pane box">
           <div class="lbl">Controls</div>
-          <table class="tbl keys"><tbody>
-            <tr><td><kbd>W</kbd> <kbd>↑</kbd></td><td>Throttle</td></tr>
-            <tr><td><kbd>S</kbd> <kbd>↓</kbd> <kbd>Space</kbd></td><td>Brake. Hold at a stop to reverse</td></tr>
-            <tr><td><kbd>A</kbd> <kbd>D</kbd> <kbd>←</kbd> <kbd>→</kbd></td><td>Steer</td></tr>
-            <tr><td><kbd>Q</kbd> <kbd>E</kbd></td><td>Look left and right</td></tr>
-            <tr><td><kbd>C</kbd></td><td>Camera: helmet, chase, trackside, broadcast</td></tr>
-            <tr><td><kbd>R</kbd></td><td>Marshal puts you back on track</td></tr>
-            <tr><td><kbd>T</kbd></td><td>Restart the session</td></tr>
-            <tr><td><kbd>M</kbd></td><td>Sound on or off</td></tr>
-            <tr><td><kbd>Esc</kbd></td><td>Pause and resume</td></tr>
-            <tr><td>Gamepad</td><td>Right trigger throttle, left trigger brake, left stick steer</td></tr>
-            <tr><td>Phone</td><td>On-screen pedals and steering</td></tr></tbody></table>
+          <p class="hint">Click a key to change it.</p>
+          <table class="tbl keys"><tbody id="keyRows"></tbody></table>
+          <div class="btns keyBtns"><button class="btn" type="button" id="keyDel" hidden>Remove this key</button><button class="btn" type="button" id="keyStd" hidden>Back to standard keys</button></div>
+          <table class="tbl keys fixed"><tbody>
+            <tr><td>Pause and resume</td><td><kbd>Esc</kbd></td></tr>
+            <tr><td>Gamepad</td><td>Right trigger throttle, left trigger brake, left stick steer, shoulder buttons look. Y camera, X reset, Start pause</td></tr>
+            <tr><td>Phone and tablet</td><td>On-screen pedals and steering</td></tr></tbody></table>
+          <button class="btn eWide" type="button" id="sTour">Take the driving walkthrough</button>
         </div>
         <div class="pane box">
           <div class="lbl">What the physics models</div>
@@ -355,6 +361,9 @@ kbd{font:600 12px var(--mono);background:#1b232b;border:1px solid #33404b;border
       </div>
     </section>
   </div>
+  <div id="hello" class="over" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="heT"><h2 id="heT">Welcome to Full Send Karting</h2>
+    <p class="hint">First time here? Take a minute on the track to learn the controls, one at a time. You can do it again whenever you like from the Drive page.</p>
+    <div class="btns"><button class="go" type="button" id="helloGo">Show me how</button><button class="btn" type="button" id="helloNo">Skip</button></div></div></div>
   <div id="share" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="shTitle"><h2 id="shTitle">Share</h2><p class="hint" id="shNote"></p>
     <textarea class="txt" id="shCode" readonly rows="4" spellcheck="false" aria-label="Track code"></textarea>
     <div class="btns"><button class="btn" type="button" id="shLink">Copy link</button><button class="btn" type="button" id="shCopy">Copy code</button><button class="btn" type="button" id="shClose">Close</button></div></div></div>
@@ -1146,8 +1155,8 @@ function kartMesh(color,ghost,opt={}){if(KM&&ghost){const g=modelKart(0xffffff,{
     KG.blob=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})}
     const b=new THREE.Mesh(KGx.blobG,KG.blob);b.rotation.x=-Math.PI/2;b.position.y=.004;b.renderOrder=1;g.add(b)}
   g.userData={own:[paint,plate.material,suit,suitPlain,suitDark,helmMat,TAILM],tailM:TAILM,wheels,color,body,rim,hands,up,fore,elb,sh:[shL,shR],head,drv,ghost:!!ghost,lastL:null,lastR:null};scene.add(g);return g}
-function poseKart(k,m){const u=m.userData;if(u.model){u.rim.rotation.z=k.delta*2.3;const ay=k.vx*k.r,ax=k.ax||0;if(u.PU){const st=k.delta*2.3;u.PU.uSteer.value=st;u.lean=(u.lean||0)+(-C.clamp(ay*.022,-.24,.24)-(u.lean||0))*.15;u.PU.uLean.value=u.lean;armIK(KM.arms[0],st,u.lean,u.PU.uU0.value,u.PU.uF0.value);armIK(KM.arms[1],st,u.lean,u.PU.uU1.value,u.PU.uF1.value)}u.body.rotation.x=C.clamp(ay*.0045,-.06,.06);u.body.rotation.z=C.clamp(ax*.0025,-.04,.04);u.body.position.y=(k.bumpH||0)*.8;return}u.rim.rotation.x=-k.delta*2.3;
-  const ay=k.vx*k.r,ax=k.ax||0;u.body.rotation.x=C.clamp(ay*.0045,-.06,.06);u.body.rotation.z=C.clamp(ax*.0025,-.04,.04);u.body.position.y=(k.bumpH||0)*.8;
+function poseKart(k,m){const u=m.userData,still=STEADY&&k===player&&camMode===0;/* seen from a steady camera the kart mustn't jump about either */if(u.model){u.rim.rotation.z=k.delta*2.3;const ay=k.vx*k.r,ax=k.ax||0;if(u.PU){const st=k.delta*2.3;u.PU.uSteer.value=st;u.lean=(u.lean||0)+((still?0:-C.clamp(ay*.022,-.24,.24))-(u.lean||0))*.15;u.PU.uLean.value=u.lean;armIK(KM.arms[0],st,u.lean,u.PU.uU0.value,u.PU.uF0.value);armIK(KM.arms[1],st,u.lean,u.PU.uU1.value,u.PU.uF1.value)}u.body.rotation.x=C.clamp(ay*.0045,-.06,.06);u.body.rotation.z=C.clamp(ax*.0025,-.04,.04);u.body.position.y=still?0:(k.bumpH||0)*.8;return}u.rim.rotation.x=-k.delta*2.3;
+  const ay=k.vx*k.r,ax=k.ax||0;u.body.rotation.x=C.clamp(ay*.0045,-.06,.06);u.body.rotation.z=C.clamp(ax*.0025,-.04,.04);u.body.position.y=still?0:(k.bumpH||0)*.8;
   u.head.rotation.x=C.clamp(ay*.012,-.15,.15);
   if(u.ghost||!u.drv.visible)return;m.updateMatrixWorld(true);
   for(let s=0;s<2;s++){u.hands[s].getWorldPosition(_w);u.drv.worldToLocal(_w);const sh=u.sh[s];_e.copy(sh).add(_w).multiplyScalar(.5);_e.y-=.08;_e.z+=(s?1:-1)*.08;
@@ -1284,9 +1293,10 @@ function setup(){clearKarts();PIT.nb=0;const kp=C.KARTS[kclass];simTime=0;raceDo
   [...$('sectors').children].forEach(e=>{e.className='';e.querySelector('span').textContent='–';e.querySelector('em').textContent=''})}
 
 const keys={},touch={l:0,r:0,b:0,g:0};
-addEventListener('keydown',e=>{if(e.code==='Escape'){if(!$('share').hidden)$('share').hidden=true;else if($('menu').hidden)showMenu();else if(ED.on)ED.esc();else if($('results').hidden)resume();return}if(e.target&&e.target.tagName==='INPUT'||!$('menu').hidden&&e.code!=='KeyM')return;keys[e.code]=1;
-  if(e.code==='KeyC')cycleCam();if(e.code==='KeyR')resetPlayer();if(e.code==='KeyT'&&running)restart();if(e.code==='KeyM')toggleMute();
-  if(running&&!paused&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyQ','KeyE'].includes(e.code))e.preventDefault()});
+addEventListener('keydown',e=>{if(e.code==='Escape'){if(!$('share').hidden)$('share').hidden=true;else if(!$('hello').hidden)TOUR.skip();else if($('menu').hidden)showMenu();else if(ED.on)ED.esc();else if($('results').hidden)resume();return}if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName||'')||!$('menu').hidden&&!BIND.is('mute',e.code))return;keys[e.code]=1;
+  const combo=e.ctrlKey||e.metaKey||e.altKey,a=combo||e.repeat?null:BIND.used(e.code);
+  if(a==='cam')cycleCam();if(a==='reset')resetPlayer();if(a==='restart'&&running)restart();if(a==='mute')toggleMute();if(a==='steady'&&running)setSteady(!STEADY,true);
+  if(running&&!paused&&!combo){if(BIND.used(e.code))e.preventDefault();else if(e.code==='Enter'&&TOUR.on&&!e.repeat){e.preventDefault();TOUR.next()}}});
 addEventListener('keyup',e=>{keys[e.code]=0});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 for(const [id,key] of [['tL','l'],['tR','r'],['tB','b'],['tG','g']]){const el=$(id);
@@ -1297,7 +1307,7 @@ function readInput(dt){const k=player;if(window.__autoP){C.driveAI(k,window.__au
   let gp=null;try{gp=navigator.getGamepads?[...navigator.getGamepads()].find(g=>g&&g.connected):null}catch(e){}
   if(gp){const rt=gp.buttons[7]?gp.buttons[7].value:0,lt=gp.buttons[6]?gp.buttons[6].value:0,sx=gp.axes[0]||0;
     if(rt>.02||lt>.02||Math.abs(sx)>.08){analog=true;thr=rt;brk=lt;const d=Math.abs(sx)<.06?0:sx;steer=-Math.sign(d)*Math.pow(Math.abs(d),1.4)*(1-0.5*Math.min(1,Math.abs(k.vx)/16))}}
-  if(!analog){const up=keys.KeyW||keys.ArrowUp||touch.g,dn=keys.KeyS||keys.ArrowDown||keys.Space||touch.b,lf=keys.KeyA||keys.ArrowLeft||touch.l,rt=keys.KeyD||keys.ArrowRight||touch.r;
+  if(!analog){const up=BIND.held('up')||touch.g,dn=BIND.held('dn')||touch.b,lf=BIND.held('lf')||touch.l,rt=BIND.held('rt')||touch.r;
     kThr+=C.clamp((up?1:0)-kThr,-dt/.08,dt/.12);
     // Super kart: a quick tap on the brake key is a real brake application (squeeze on, hold for a moment, ease off)
     if(dn){kBrkT+=dt;kBrkHold=Math.max(0,KEYS.tap-kBrkT)}else{kBrkT=0;kBrkHold=Math.max(0,kBrkHold-dt)}
@@ -1310,7 +1320,7 @@ function readInput(dt){const k=player;if(window.__autoP){C.driveAI(k,window.__au
   k.hold=START.goT!==null&&simTime<START.jumpUntil;// jump start: parked on the brakes, never rolling back
   if(k.hold){thr=0;brk=1}else if(START.goT!==null){if(START.waiting&&thr>.1){START.waiting=false;const r=simTime-START.goT;if(r<2)flash('Reaction',r.toFixed(3)+' s')}}
   k.throttle=thr;k.brake=brk;k.steer=steer}
-function resetPlayer(){if(!player||!running||paused)return;const i=player.hint;place(player,{x:tr.x[i],y:tr.y[i],psi:Math.atan2(tr.ty[i],tr.tx[i]),i});flash('Marshal reset','')}
+function resetPlayer(){if(!player||!running||paused)return;TOUR.did('reset');const i=player.hint;place(player,{x:tr.x[i],y:tr.y[i],psi:Math.atan2(tr.ty[i],tr.tx[i]),i});flash('Marshal reset','')}
 
 // Sound: a small physical-ish engine model rather than tone generators. Ten cylinders fire in V10 order; each firing is a
 // short exhaust pressure pulse (with cycle-to-cycle variation) into one of two exhaust banks, each a lossy pipe resonator
@@ -1522,23 +1532,23 @@ function endSession(){if(!running)return;note('');if(mode==='practice'){paused=t
     $('resBody').innerHTML=L.length?L.map((t,i)=>'<tr class="'+(t===player.best?'me':'')+'"><td>Lap '+(i+1)+'</td><td>'+fmt(t)+'</td><td>'+(t===player.best?'best':'+'+(t-player.best).toFixed(3))+'</td></tr>').join(''):'<tr><td>No timed laps this session</td></tr>';
     over=true;$('again').textContent='Go again';setMenu('results')}else{$('resTitle').textContent='Race result';showResults()}}
 
-const camPos=new THREE.Vector3(),camLook=new THREE.Vector3();let camInit=false;const CAMN=['Helmet','Chase','Trackside','Broadcast'];
+const camPos=new THREE.Vector3(),camLook=new THREE.Vector3();let camInit=false;const CAMN=['Helmet cam','Chase cam','Trackside cam','Broadcast cam'];
 const TVC=(()=>{const c=[];for(let i=0;i<N;i+=26){const side=((i/26)|0)%2?1:-1;const w=side>0?tr.wl[i]:tr.wr[i];c.push(V(tr.x[i]+tr.nx[i]*side*(w+2.2),tr.y[i]+tr.ny[i]*side*(w+2.2),3.4+hAt(i)))}return c})();
 function cycleCam(){if(!running)return;camMode=(camMode+1)%4;camInit=false;$('bCam').textContent=CAMN[camMode];drawVisor()}
 const HC={t:0,shake:0,lean:0,pitch:0,yawOff:0,slide:0,tv:null,look:0,psiF:null};
 function updateCamera(dt){const k=player;const c=Math.cos(k.psi),s=Math.sin(k.psi);HC.t+=dt;
-  const lookT=((keys.KeyQ?1:0)-(keys.KeyE?1:0))*2.094;HC.look+=(lookT-HC.look)*Math.min(1,dt*9);
+  const lookT=C.clamp((BIND.held('lookL')?1:0)-(BIND.held('lookR')?1:0)+PAD.look,-1,1)*2.094;HC.look+=(lookT-HC.look)*Math.min(1,dt*9);
   const helm=camMode===0;player.mesh.userData.head.visible=!helm;
   if(helm){const ay=k.vx*k.r,ax=k.ax||0,spd=Math.abs(k.vx);
-    HC.lean+=(-C.clamp(ay*.022,-.24,.24)-HC.lean)*Math.min(1,dt*9);// same body lean as the driver model: the head goes into the cornerHC.pitch+=(C.clamp(ax*.006,-.08,.05)-HC.pitch)*Math.min(1,dt*5);HC.slide+=(-ay*.0028-HC.slide)*Math.min(1,dt*6);
+    HC.lean+=((STEADY?0:-C.clamp(ay*.022,-.24,.24))-HC.lean)*Math.min(1,dt*9);// same body lean as the driver model: the head goes into the corner
     const vel=spd>2?Math.atan2(s*k.vx+c*k.vy,c*k.vx-s*k.vy):k.psi;let dv=vel-k.psi;dv=Math.atan2(Math.sin(dv),Math.cos(dv));
     HC.yawOff+=((k.delta*.42+dv*.35)-HC.yawOff)*Math.min(1,dt*4);
     HC.shake=Math.max(HC.shake*Math.pow(.02,dt),Math.min(1,(k.hit||0)*.25));
-    const vib=.0021*Math.min(1,spd/12)+.0004+Math.abs(k.bumpH||0)*.35+HC.shake*.025,t=HC.t;
+    const bh=STEADY?0:k.bumpH||0,vib=STEADY?0:.0021*Math.min(1,spd/12)+.0004+Math.abs(bh)*.35+HC.shake*.025,t=HC.t;
     const jx=(Math.sin(t*71)+Math.sin(t*113)*.6+Math.sin(t*23)*.5)*vib,jy=(Math.sin(t*89)+Math.sin(t*131)*.5+Math.sin(t*17)*.6)*vib;
     if(HC.psiF===null)HC.psiF=k.psi;{let dp=k.psi-HC.psiF;dp=Math.atan2(Math.sin(dp),Math.cos(dp));HC.psiF+=dp*Math.min(1,dt*15)}
     const lx=HC_EYE.x-HC.pitch*.25,ly=HC.slide*.3-.55*Math.sin(HC.lean);const hx=k.x+c*lx-s*ly,hy=k.y+s*lx+c*ly;
-    camera.position.set(hx+jx*.5,HC_EYE.y-.06+(k.bumpH||0)*.8+jy+(k.z||0),-hy);
+    camera.position.set(hx+jx*.5,HC_EYE.y-.06+bh*.8+jy+(k.z||0),-hy);
     const lk=HC.look,la=Math.abs(lk)/2.094;camera.rotation.set(-.2*(1-.6*la)+HC.pitch+jy*.6+Math.atan(k.slope||0)*Math.cos(lk),HC.psiF-Math.PI/2+HC.yawOff*(1-la)+lk,-HC.lean*.75*(1-la)+jx*.8);
     const hf=(camera.aspect<1?96:80)+(POST?8:0);if(camera.fov!==hf){camera.fov=hf;camera.updateProjectionMatrix()}camInit=true;return}
   let tp,tl,fov=68;
@@ -1619,8 +1629,8 @@ let acc=0,lastT=0;
 const DYN={ema:1/60,t:0,max:renderer.getPixelRatio()};
 function dynRes(dt){if(!running||paused||!(dt>0)||dt>.25)return;DYN.ema+=(dt-DYN.ema)*.05;DYN.t+=dt;if(DYN.t<1.2)return;DYN.t=0;const cur=renderer.getPixelRatio();let pr=cur;
   if(DYN.ema>1/52)pr=Math.max(.55,cur*.85);else if(DYN.ema<1/57.5&&cur<DYN.max)pr=Math.min(DYN.max,cur*1.08);if(Math.abs(pr-cur)>.01){renderer.setPixelRatio(pr);resize()}}
-let resT=0;function frame(dt){if(!player)return;dynRes(dt);netRemotes(Math.min(dt,.1));if(mode==='online'&&running&&!paused&&raceState!=='countdown')NET.send(player);
-  if(mode==='online'&&!$('results').hidden){resT+=dt;if(resT>1){resT=0;renderResults()}}if(running&&!paused){acc+=Math.min(dt,.1);while(acc>=DT){readInput(DT);physics(DT);acc-=DT}hud(dt);updateCamera(Math.min(dt,.1))}
+let resT=0;function frame(dt){if(!player)return;PAD.poll();dynRes(dt);netRemotes(Math.min(dt,.1));if(mode==='online'&&running&&!paused&&raceState!=='countdown')NET.send(player);
+  if(mode==='online'&&!$('results').hidden){resT+=dt;if(resT>1){resT=0;renderResults()}}if(running&&!paused){acc+=Math.min(dt,.1);while(acc>=DT){readInput(DT);physics(DT);acc-=DT}hud(dt);updateCamera(Math.min(dt,.1));TOUR.tick(dt)}
   else{AudioK.update(player,dt,karts,null);if(!running&&!GAR.O.on&&!ED.on)flyover(Math.min(dt,.1))}
   if(GAR.O.on){GAR.draw(Math.min(dt,.1));return}if(ED.on){ED.draw(Math.min(dt,.1));return}render(dt);drawMap()}
 function loop(t){const dt=lastT?(t-lastT)/1000:0.016;lastT=t;frame(dt);requestAnimationFrame(loop)}
@@ -1631,6 +1641,7 @@ addEventListener('resize',resize);
 
 /*EDITOR*/
 /*MENU*/
+/*CONTROLS*/
 
 if(!OUT){const spots=[],x=cx+HALL.W/2-4.2;for(let z=-cy-HALL.D/2+8;z<-cy+HALL.D/2-8&&spots.length<4;z+=1.8){if(C.sdf(tr.cfield,x,-z)<-2.4&&C.sdf(tr.cfield,x-1.3,-z)<-2.2&&C.sdf(tr.cfield,x+1.3,-z)<-2.2)spots.push(z)}
  spots.forEach((z,i)=>{const m=kartMesh(COLORS[(i+1)%6],false,{empty:true});m.position.set(x,0,z);m.rotation.y=Math.PI})}
@@ -1638,10 +1649,10 @@ mode='race';setup();raceState='idle';FORM.on=false;SLOTMARK.visible=false;note('
 if(store.get('hks-night')){NIGHT.set(true);press($('oNight'),true)}
 flyover(0);setMenu('menu');{let p='drive';try{p=sessionStorage.getItem('fsk-page')||p;sessionStorage.removeItem('fsk-page')}catch(e){}go(PAGES.some(s=>s.dataset.page===p)?p:'drive')}
 if(SHARED)toast(SHARED.ok?SHARED.name+' is ready to drive. It\'s saved in My tracks.':'That track link didn\'t work. '+SHARED.msg+'.',7);
-render(0);$('boot').hidden=true;
+render(0);$('boot').hidden=true;TOUR.offer();
 if(TESTING){mode='practice';startSession()}
 requestAnimationFrame(loop);
-window.__sim={go,GAR,ED,get garage(){return GARAGE},advance(sec,inp){if(inp)Object.assign(keys,inp);for(let t=0;t<sec;t+=1/60)frame(1/60)},start(m){if(m)mode=m;startSession()},setCam(m){camMode=m;camInit=false;drawVisor()},get post(){return!!POST},
+window.__sim={go,TOUR,BIND,PAD,GAR,ED,get garage(){return GARAGE},advance(sec,inp){if(inp)Object.assign(keys,inp);for(let t=0;t<sec;t+=1/60)frame(1/60)},start(m){if(m)mode=m;startSession()},setCam(m){camMode=m;camInit=false;drawVisor()},get post(){return!!POST},
   get field(){return karts.map(k=>({n:k.name,x:+k.x.toFixed(1),y:+k.y.toFixed(1),v:+k.vx.toFixed(1),lap:k.lap,ai:k.ai?{rel:!!k.ai.released,park:!!k.ai.parked,path:!!k.ai.path}:null}))},get race(){return raceState},
   get state(){return{x:player.x,y:player.y,mph:player.vx*2.237,lap:player.lap,s:player.s,laps:player.laps,t:simTime,locked:player.locked}},cam:cycleCam,get dbg(){return{camera,scene,renderer,player,karts,tr,LEN,rollSlot,sDiff,sIdx,line,SES,C}}};
 }

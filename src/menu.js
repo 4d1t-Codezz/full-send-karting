@@ -156,21 +156,21 @@ for(const [id,key] of [['vMaster','master'],['vEngine','engine'],['vFx','fx']]){
 
 // ---- Sessions
 const unfocus=()=>{const a=document.activeElement;if(a&&a.blur)a.blur()};
-function startSession(){TUNE.mark();Object.assign(START,{held:false,goT:null,jumpUntil:0,waiting:false});HC.psiF=null;endT=null;raceDone=false;over=false;garageDirty=false;setMenu('off');setup();running=true;paused=false;camInit=false;camMode=0;$('bCam').textContent=CAMN[0];['timing','pos','dash','map','tools'].forEach(id=>$(id).hidden=false);
+function startSession(){if(TOUR.on&&mode!=='practice')TOUR.end();TUNE.mark();Object.assign(START,{held:false,goT:null,jumpUntil:0,waiting:false});HC.psiF=null;endT=null;raceDone=false;over=false;garageDirty=false;setMenu('off');setup();running=true;paused=false;camInit=false;camMode=0;$('bCam').textContent=CAMN[0];['timing','pos','dash','map','tools'].forEach(id=>$(id).hidden=false);
   let coarse=false;try{coarse=matchMedia('(pointer:coarse)').matches}catch(e){}$('touch').hidden=!coarse;
   $('lights').hidden=!isRace()||FORM.on;$('lights').querySelectorAll('i').forEach(i=>i.className='');resize();AudioK.start();
   if(mode==='practice')flash('Out lap','Cross the line to start timing');unfocus()}
-$('go').onclick=()=>{if(TESTING){$('bMenu').textContent='Menu';$('toMenu').textContent='Menu';TESTING=false}mode=want;startSession()};
+$('go').onclick=()=>{if(TESTING){$('bMenu').textContent='Menu';$('toMenu').textContent='Menu';TESTING=false}TOUR.end();mode=want;startSession()};
 function resume(){if(!running||over)return;if(garageDirty&&player){garageDirty=false;const m=kartMesh(COLORS[0],false,{liv:GARAGE});scene.remove(player.mesh);dropKart(player.mesh);player.mesh=m}setMenu('off');paused=false;drawVisor();unfocus()}
 $('bResume').onclick=resume;
 $('again').onclick=()=>{if(mode==='online'){go('online');setMenu('menu');showMyBest();return}startSession()};
-$('toMenu').onclick=()=>{if(TESTING){leaveTest();return}running=false;paused=true;over=true;camInit=false;note('');flash('');$('visor').hidden=true;go(mode==='online'?'online':'drive');setMenu('menu');showMyBest()};
-function restart(){if(mode==='online')return;startSession();flash('Restart',HASPIT?'Back to the grid':'From the top')}
+$('toMenu').onclick=()=>{if(TESTING){leaveTest();return}TOUR.end();running=false;paused=true;over=true;camInit=false;note('');flash('');$('visor').hidden=true;go(mode==='online'?'online':'drive');setMenu('menu');showMyBest()};
+function restart(){if(mode==='online')return;startSession();flash('Restart',HASPIT?'Back to the grid':'From the top');TOUR.again()}
 // a test drive from the track editor goes straight back there
 function leaveTest(){running=false;paused=true;over=true;camInit=false;note('');flash('');$('visor').hidden=true;go('editor');setMenu('menu')}
 function showMenu(){if(!running)return;if(TESTING){leaveTest();return}paused=mode!=='online';$('visor').hidden=true;go('drive');setMenu('menu');showMyBest()}
 function renderResults(){const st=standings();$('resBody').innerHTML=st.map((k,i)=>'<tr class="'+(k===player?'me':'')+'"><td>P'+(i+1)+'</td><td>'+esc(k.name)+'</td><td>'+(k.finished?fmt(k.finishT):'running')+'</td><td>best '+fmt(k.best)+'</td></tr>').join('')}
-function showResults(){paused=true;over=true;renderResults();$('again').textContent=mode==='online'?'Back to the room':'Race again';setMenu('results')}
+function showResults(){TOUR.end();paused=true;over=true;renderResults();$('again').textContent=mode==='online'?'Back to the room':'Race again';setMenu('results')}
 $('bCam').onclick=cycleCam;$('bReset').onclick=resetPlayer;$('bMute').onclick=toggleMute;$('bMenu').onclick=showMenu;
 TESTING=(()=>{try{const v=sessionStorage.getItem('fsk-drive');sessionStorage.removeItem('fsk-drive');return v==='1'&&!!SEL.my}catch(e){return false}})();if(TESTING){$('bMenu').textContent='Editor';$('toMenu').textContent='Back to the editor'}
 // Behind the menu, before a session: the camera glides round the empty track.
