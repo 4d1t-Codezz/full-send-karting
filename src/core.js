@@ -139,12 +139,49 @@
       slipF: 0, slipR: 0, locked: false, under: false, reversing: false, revT: 0, wallT: 0, hint: 0, lat: 0, s: 0, hit: 0, bump: 0, wheelRot: 0,
       slide: 0, draft: 0, bumpG: 1, bumpH: 0, scrape: 0 };
   }
-  function sdf(f, x, y) {
+  function sdf(f, x, y, i) {
+    if (f.rib) return ribAt(f, x, y, i);
     let gx = (x - f.x0) / f.res - 0.5, gz = (-y - f.z0) / f.res - 0.5;
     gx = clamp(gx, 0, f.w - 1.001); gz = clamp(gz, 0, f.h - 1.001);
     const ix = gx | 0, iz = gz | 0, fx = gx - ix, fz = gz - iz, w = f.w, D = f.d, o = iz * w + ix;
     return ((D[o] * (1 - fx) + D[o + 1] * fx) * (1 - fz) + (D[o + w] * (1 - fx) + D[o + w + 1] * fx) * fz - 128) / 100;
   }
+  // ---- Ribbon tracks (every track except Houston): a closed centreline with a half-width at each point and, optionally,
+  // a height. Distance to the wall is worked out from the stretch of track around index i, so two bits of track can pass
+  // over each other (bridges) or share a thin wall without getting mixed up. Without i it searches the whole track.
+  function ribAt(f, x, y, i) {
+    const { N, X, Y, W } = f; let a = 0, n = N, best = -1e9;
+    if (i != null) { a = i - f.K; n = 2 * f.K + 1; if (n >= N) { a = 0; n = N; } }
+    let p = wrap(a, N);
+    for (let c = 0; c < n; c++) {
+      const q = p + 1 === N ? 0 : p + 1, ax = X[p], ay = Y[p], dx = X[q] - ax, dy = Y[q] - ay, ex = x - ax, ey = y - ay;
+      let t = (ex * dx + ey * dy) / (dx * dx + dy * dy + 1e-12); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const ux = ex - dx * t, uy = ey - dy * t, d = W[p] + (W[q] - W[p]) * t - Math.sqrt(ux * ux + uy * uy);
+      if (d > best) best = d; p = q;
+    }
+    return best;
+  }
+  // T: {x, z, w, h?} control samples of a closed loop (map axes, metres) -> evenly spaced ribbon about 1 m apart, in the form buildTrack takes.
+  function ribbon(T, step = 1) {
+    const n = T.x.length, cum = [0]; for (let i = 0; i < n; i++) { const b = (i + 1) % n; cum.push(cum[i] + Math.hypot(T.x[b] - T.x[i], T.z[b] - T.z[i])); }
+    const L = cum[n], N = Math.max(24, Math.round(L / step)), o = { x: [], z: [], w: [], h: T.h ? [] : null }; let j = 0;
+    for (let i = 0; i < N; i++) { const s = (i * L) / N; while (cum[j + 1] < s) j++; const t = (s - cum[j]) / (cum[j + 1] - cum[j] || 1), b = (j + 1) % n, m = (a) => a[j] + (a[b] - a[j]) * t;
+      o.x.push(m(T.x)); o.z.push(m(T.z)); o.w.push(m(T.w)); if (o.h) o.h.push(m(T.h)); }
+    const z = '0'.repeat(N); return { rib: true, x: o.x, z: o.z, w: o.w, h: o.h, wl: o.w.slice(), wr: o.w.slice(), bl: z, br: z, length: L };
+  }
+  function ribbonTrack(R) {
+    const tr = buildTrack(R), N = tr.N, ds = tr.length / N;
+    const f = { rib: true, N, X: tr.x, Y: tr.y, W: Float64Array.from(R.w), K: Math.max(6, Math.ceil(11 / ds)) };
+    tr.field = f; tr.cfield = f; tr.rib = true;
+    for (let i = 0; i < N; i++) for (const side of [1, -1]) { let d = 0; while (d < 14 && ribAt(f, tr.x[i] + tr.nx[i] * d * side, tr.y[i] + tr.ny[i] * d * side, i) > 0.05) d += 0.1; if (side > 0) tr.wl[i] = Math.max(1.2, d); else tr.wr[i] = Math.max(1.2, d); }
+    if (R.h && R.h.some((v) => v > 0.01)) { tr.h = Float64Array.from(R.h); tr.gr = new Float64Array(N); for (let i = 0; i < N; i++) tr.gr[i] = (tr.h[wrap(i + 1, N)] - tr.h[wrap(i - 1, N)]) / (2 * ds); }
+    return tr;
+  }
+  // Height of the road and how steeply it climbs along the track, at a projected position.
+  function heightAt(tr, p) { if (!tr.h) return { h: 0, g: 0 }; const b = wrap(p.i + 1, tr.N); return { h: tr.h[p.i] * (1 - p.t) + tr.h[b] * p.t, g: tr.gr[p.i] * (1 - p.t) + tr.gr[b] * p.t }; }
+  // Call after collideWalls: puts the kart on the road surface and sets the slope it feels (along its heading).
+  function settle(k, tr) { if (!tr.h) return; const p = project(tr, k.x, k.y, k.hint, 2, 2), q = heightAt(tr, p), c = Math.cos(k.psi), s = Math.sin(k.psi), tx = p.ny, ty = -p.nx;
+    k.z = q.h; k.slope = q.g * (c * tx + s * ty); }
   // Bumpy braking zones: a patch of uneven concrete. Returns surface height (m) and a grip/brake factor (<1 on the crests).
   function bumpAt(zones, x, y) {
     let wgt = 0;
@@ -192,7 +229,7 @@
     const beta = Math.atan2(k.vy, v);
     if (Math.abs(beta) > 0.66 && k.delta * beta > 0.02) Fyr *= 1 + 2.2 * Math.min(0.5, Math.abs(beta) - 0.66);
     const cd = Math.cos(k.delta), sd = Math.sin(k.delta), drag = 0.6 * kp.cda * (1 - 0.45 * dr) * v * av + kp.crr * m * G;
-    const FX = Fxr - Fyf * sd - drag, FY = Fyr + Fyf * cd, MZ = a * Fyf * cd - b * Fyr;
+    const FX = Fxr - Fyf * sd - drag - (k.slope ? m * G * k.slope : 0), FY = Fyr + Fyf * cd, MZ = a * Fyf * cd - b * Fyr;
     k.vx += (FX / m + k.vy * k.r) * dt; k.vy += (FY / m - k.vx * k.r) * dt; k.r = clamp(k.r + (MZ / Iz) * dt, -7, 7);
     k.axF = axF + (FX / m - axF) * Math.min(1, dt * 8); k.ax = FX / m; k.ay = FY / m;
     if (k.wallT > 0) k.wallT -= dt;
@@ -224,6 +261,7 @@
     } else k.revT = 0;
     if (thr < 0.05 && brk < 0.05 && av > 0.5) F -= Math.sign(v) * kp.regen; // lift-off regen
     F -= 0.6 * kp.cda * (1 - 0.45 * dr) * v * av + (av > 0.05 ? kp.crr * m * G * Math.sign(v) : 0);
+    if (k.slope) F -= m * G * k.slope * (k.hold ? 0 : 1);
     const ax = F / m;
     const gmax = gripAt(kp, v) * G * (0.8 + 0.2 * bg);
     const fc = Math.sqrt(Math.max(0.6, 1 - (ax / gmax) ** 2));
@@ -294,9 +332,9 @@
     let cnX = 0, cnY = 0, front = false;
     { const c = Math.cos(k.psi), s = Math.sin(k.psi);
       for (const [bx, by] of CORNERS) {
-        const wx = k.x + c * bx - s * by, wy = k.y + s * bx + c * by, d = sdf(f, wx, wy);
+        const wx = k.x + c * bx - s * by, wy = k.y + s * bx + c * by, d = sdf(f, wx, wy, p.i);
         if (d >= 0.03) continue;
-        let nX = sdf(f, wx + 0.1, wy) - sdf(f, wx - 0.1, wy), nY = sdf(f, wx, wy + 0.1) - sdf(f, wx, wy - 0.1);
+        let nX = sdf(f, wx + 0.1, wy, p.i) - sdf(f, wx - 0.1, wy, p.i), nY = sdf(f, wx, wy + 0.1, p.i) - sdf(f, wx, wy - 0.1, p.i);
         const nl = Math.hypot(nX, nY); if (nl < 1e-6) continue; nX /= nl; nY /= nl;
         const pen = 0.03 - d; k.x += nX * pen; k.y += nY * pen;
         hits.push({ bx, by, nX, nY, d }); cnX += nX; cnY += nY; if (bx > 0.5) front = true;
@@ -337,8 +375,8 @@
       k.scrape = 1; if (Math.abs(k.vx) > 1) k.vx *= 1 - (kp.wallScrape || 2) * dt; // rubbing the barrier always costs a little
     } else k.scrape = 0;
     // Centre ever ends up past the wall line: put it back on the track.
-    const dc = sdf(f, k.x, k.y);
-    if (dc < 0.5) { let gX = sdf(f, k.x + 0.15, k.y) - sdf(f, k.x - 0.15, k.y), gY = sdf(f, k.x, k.y + 0.15) - sdf(f, k.x, k.y - 0.15); const gl = Math.hypot(gX, gY);
+    const dc = sdf(f, k.x, k.y, p.i);
+    if (dc < 0.5) { let gX = sdf(f, k.x + 0.15, k.y, p.i) - sdf(f, k.x - 0.15, k.y, p.i), gY = sdf(f, k.x, k.y + 0.15, p.i) - sdf(f, k.x, k.y - 0.15, p.i); const gl = Math.hypot(gX, gY);
       if (gl > 1e-6) { k.x += (gX / gl) * (0.5 - dc) * 0.5; k.y += (gY / gl) * (0.5 - dc) * 0.5; } }
     k.hit = impact; return impact;
   }
@@ -351,6 +389,7 @@
       const A = karts[a], Bk = karts[b];
       const ddx = Bk.x - A.x, ddy = Bk.y - A.y;
       if (ddx * ddx + ddy * ddy > 5.2) continue;
+      if (A.z != null && Math.abs(A.z - Bk.z) > 1.2) continue; // one is on the bridge above the other
       const ca = Math.cos(A.psi), sa = Math.sin(A.psi), cb = Math.cos(Bk.psi), sb = Math.sin(Bk.psi);
       let pen = 1e9, dx = 0, dy = 0;
       for (const [ux, uy] of [[ca, sa], [-sa, ca], [cb, sb], [-sb, cb]]) {
@@ -389,7 +428,7 @@
     for (const a of karts) {
       let best = 0; const c = Math.cos(a.psi), s = Math.sin(a.psi);
       for (const b of karts) {
-        if (b === a || b.vx < 6) continue;
+        if (b === a || b.vx < 6 || (a.z != null && Math.abs(a.z - b.z) > 1.2)) continue;
         const dx = b.x - a.x, dy = b.y - a.y, fwd = c * dx + s * dy, lat = -s * dx + c * dy;
         if (fwd > 1.2 && fwd < 9 && Math.abs(lat) < 1.2) best = Math.max(best, (1 - (fwd - 1.2) / 7.8) * (1 - Math.abs(lat) / 1.2) * 1.4);
       }
@@ -399,8 +438,8 @@
   // Free elastic-band racing line: minimise curvature while staying `margin` metres off every wall.
   function racingLine2(tr, margin = 0.95, iters = 6000) {
     const f = tr.field, N = tr.N, X = Float64Array.from(tr.x), Y = Float64Array.from(tr.y);
-    const push = (i) => { for (let r = 0; r < 4; r++) { const d = sdf(f, X[i], Y[i]); if (d >= margin) return;
-      const gx = sdf(f, X[i] + 0.1, Y[i]) - sdf(f, X[i] - 0.1, Y[i]), gy = sdf(f, X[i], Y[i] + 0.1) - sdf(f, X[i], Y[i] - 0.1), l = Math.hypot(gx, gy);
+    const push = (i) => { for (let r = 0; r < 4; r++) { const d = sdf(f, X[i], Y[i], i); if (d >= margin) return;
+      const gx = sdf(f, X[i] + 0.1, Y[i], i) - sdf(f, X[i] - 0.1, Y[i], i), gy = sdf(f, X[i], Y[i] + 0.1, i) - sdf(f, X[i], Y[i] - 0.1, i), l = Math.hypot(gx, gy);
       if (l < 1e-6) return; X[i] += (gx / l) * (margin - d); Y[i] += (gy / l) * (margin - d); } };
     const resample = () => { const cum = [0]; for (let i = 0; i < N; i++) { const b = wrap(i + 1, N); cum.push(cum[i] + Math.hypot(X[b] - X[i], Y[b] - Y[i])); }
       const X0 = Float64Array.from(X), Y0 = Float64Array.from(Y), Lt = cum[N]; let j = 0;
@@ -438,7 +477,7 @@
       const i0 = Math.floor(rnd() * N), w = 2 + Math.floor(rnd() * (it < iters / 2 ? 14 : 7)), amp = (rnd() * 2 - 1) * (it < iters / 2 ? 0.5 : 0.18), span = Math.min(39, 2 * w);
       let ok = true, n = 0;
       for (let j = -span; j <= span; j++) { const q = wrap(i0 + j, N), b = amp * Math.exp(-(j * j) / (w * w)); sx[n] = X[q]; sy[n] = Y[q]; n++;
-        X[q] += nx[q] * b; Y[q] += ny[q] * b; if (f && sdf(f, X[q], Y[q]) < margin) ok = false; }
+        X[q] += nx[q] * b; Y[q] += ny[q] * b; if (f && sdf(f, X[q], Y[q], q) < margin) ok = false; }
       const t = ok ? speedProfile(X, Y, kp).lap : 1e9;
       if (t < best) best = t; else { n = 0; for (let j = -span; j <= span; j++) { const q = wrap(i0 + j, N); X[q] = sx[n]; Y[q] = sy[n]; n++; } }
     }
@@ -457,7 +496,7 @@
     if (ai.path) return followPath(k, ai);
     if (ai.lineUsed !== line) { ai.lineUsed = line; ai.li = null; } // switched lines (own race line <-> shared line): find our place afresh
     const N = line.N, spd = Math.hypot(k.vx, k.vy), L = tr.length, rnd = ai.rnd || Math.random;
-    const p = project(line, k.x, k.y, ai.li == null ? nearest(line, k.x, k.y) : ai.li, 6, 10); ai.li = p.i;
+    const p = project(line, k.x, k.y, ai.li == null ? nearest(line, k.x, k.y, tr.h ? k.hint : null) : ai.li, 6, 10); ai.li = p.i;
     const myLat = p.lat;
     // Inconsistency: braking-point / corner-speed scatter and a wandering line, re-rolled every few seconds.
     ai.errT -= dt; if (ai.errT <= 0) { ai.errT = 2 + rnd() * 3; const e = (1 - ai.cons); ai.errMul = 1 + (rnd() - 0.4) * e * 0.16; if (rnd() < e * 0.18) ai.errMul += 0.06 + rnd() * 0.06; }
@@ -473,7 +512,7 @@
     // curvature sign a little ahead tells which side is the inside of the next corner
     let ksum = 0; for (let q = 4; q < 22; q += 3) ksum += line.k ? line.k[wrap(p.i + q, N)] : 0;
     const inside = Math.sign(ksum) || 1;
-    const roomAt = (off) => { const j2 = wrap(p.i + 3, N); return tr.field ? sdf(tr.field, line.x[j2] + line.nx[j2] * off, line.y[j2] + line.ny[j2] * off) : 2; };
+    const roomAt = (off) => { const j2 = wrap(p.i + 3, N); return tr.field ? sdf(tr.field, line.x[j2] + line.nx[j2] * off, line.y[j2] + line.ny[j2] * off, j2) : 2; };
     // Racing room: a kart overlapping us lengthwise (nose to tail, |ds| < 2.4 m) owns its lane. Keep 1.6 m between centres,
     // never steer toward it, and if our lane runs out against the wall, lift and tuck in behind instead of leaning on it.
     const roll = ai.formation && ai.roll; // rolling start: the game assigns lanes, so only the speed part of this applies
@@ -493,7 +532,7 @@
           // pick the side with room, leaning toward the inside of the next corner
           let bestS = 0, bestScore = -1e9;
           for (const sd of [-1, 1]) { const off = aLat + sd * 1.9, j2 = wrap(p.i + Math.round(gapA) + 2, N);
-            const room = tr.field ? sdf(tr.field, line.x[j2] + line.nx[j2] * off, line.y[j2] + line.ny[j2] * off) : 1;
+            const room = tr.field ? sdf(tr.field, line.x[j2] + line.nx[j2] * off, line.y[j2] + line.ny[j2] * off, j2) : 1;
             const score = room + (sd === inside ? 0.6 * ai.aggr : 0); if (score > bestScore) { bestScore = score; bestS = sd; } }
           ai.passSide = bestScore > 0.7 ? bestS : 0; ai.passT = 1.5;
         }
@@ -511,9 +550,9 @@
     const Ld = 2.0 + 0.2 * spd; let j = p.i, acc = (1 - p.t) * (line.s[p.i + 1] - line.s[p.i]);
     while (acc < Ld) { j = wrap(j + 1, N); acc += line.s[j + 1] - line.s[j]; }
     let off = ai.offset, gx = line.x[j] + line.nx[j] * off, gy = line.y[j] + line.ny[j] * off;
-    for (let t = 0; t < 4 && !alongside && tr.field && sdf(tr.field, gx, gy) < 0.85; t++) { off *= 0.6; gx = line.x[j] + line.nx[j] * off; gy = line.y[j] + line.ny[j] * off; }
-    if (!alongside && tr.field && sdf(tr.field, gx, gy) < 0.85) { gx = line.x[j]; gy = line.y[j]; ai.offset *= 0.5; }
-    else if (alongside && tr.field) { for (let t = 0; t < 6 && sdf(tr.field, gx, gy) < 0.65; t++) { off *= 0.8; gx = line.x[j] + line.nx[j] * off; gy = line.y[j] + line.ny[j] * off; } }
+    for (let t = 0; t < 4 && !alongside && tr.field && sdf(tr.field, gx, gy, j) < 0.85; t++) { off *= 0.6; gx = line.x[j] + line.nx[j] * off; gy = line.y[j] + line.ny[j] * off; }
+    if (!alongside && tr.field && sdf(tr.field, gx, gy, j) < 0.85) { gx = line.x[j]; gy = line.y[j]; ai.offset *= 0.5; }
+    else if (alongside && tr.field) { for (let t = 0; t < 6 && sdf(tr.field, gx, gy, j) < 0.65; t++) { off *= 0.8; gx = line.x[j] + line.nx[j] * off; gy = line.y[j] + line.ny[j] * off; } }
     gx -= k.x; gy -= k.y; const c = Math.cos(k.psi), s = Math.sin(k.psi);
     const lx = c * gx + s * gy, ly = -s * gx + c * gy, alpha = Math.atan2(ly, lx);
     ai.sNoise += ((rnd() * 2 - 1) * (1 - ai.cons) * 0.12 - ai.sNoise) * Math.min(1, 3 * dt);
@@ -562,6 +601,7 @@
     const err = vt - k.vx;
     if (err > 0) { k.throttle = clamp(0.3 + err * 0.8, 0, 1); k.brake = 0; } else if (err > -0.4) { k.throttle = 0; k.brake = 0; } else { k.throttle = 0; k.brake = clamp(-err * 0.4, 0, 0.9); }
   }
-  function nearest(L, x, y) { let b = 0, bd = 1e18; for (let i = 0; i < L.N; i++) { const d = (L.x[i] - x) ** 2 + (L.y[i] - y) ** 2; if (d < bd) { bd = d; b = i; } } return b; }
-  root.KartCore = { gripAt, racingLineFast, lineFrom, nearest, followPath, makeAI, bumpAt, slipstream, KARTS, sdf, buildTrack, project, racingLine, racingLine2, speedProfile, makeKart, stepKart, collideWalls, collideKarts, driveAI, wrap, clamp, G };
+  // near: only look around this index (for tracks that cross over themselves)
+  function nearest(L, x, y, near) { let b = 0, bd = 1e18; for (let i = 0; i < L.N; i++) { if (near != null) { const q = Math.abs(i - near); if (Math.min(q, L.N - q) > 30) continue; } const d = (L.x[i] - x) ** 2 + (L.y[i] - y) ** 2; if (d < bd) { bd = d; b = i; } } return b; }
+  root.KartCore = { ribAt, ribbon, ribbonTrack, heightAt, settle, gripAt, racingLineFast, lineFrom, nearest, followPath, makeAI, bumpAt, slipstream, KARTS, sdf, buildTrack, project, racingLine, racingLine2, speedProfile, makeKart, stepKart, collideWalls, collideKarts, driveAI, wrap, clamp, G };
 })(typeof window !== 'undefined' ? window : globalThis);

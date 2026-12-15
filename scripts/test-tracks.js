@@ -1,0 +1,30 @@
+// Laps every city track with the AI (all four karts, both directions) and fails if one gets stuck.
+// Usage: npm run test:tracks            all tracks
+//        npm run test:tracks -- austin  only ids containing "austin"
+const { Worker, isMainThread, parentPort } = require('worker_threads'), fs = require('fs'), path = require('path'), os = require('os');
+const src = path.join(__dirname, '..', 'src'); require(path.join(src, 'core.js')); const C = globalThis.KartCore;
+function load(id) { const w = {}; new Function('window', fs.readFileSync(path.join(src, 'tracks', id + '.js'), 'utf8'))(w); const t = w.HKS_TRACKS[id], m = (a) => a.map((v) => v / 100); return { x: m(t.x), z: m(t.z), w: m(t.w) }; }
+function lap(T, cls) {
+  const tr = C.ribbonTrack(C.ribbon(T)), kp = C.KARTS[cls], L = C.racingLineFast(tr, kp, { iters: 8000, margin: 1 }), pr = C.speedProfile(L.x, L.y, kp, cls === 'drift' ? 0.95 : 1.03);
+  let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, k = C.makeKart(kp), i = C.wrap(-6, tr.N);
+  k.x = tr.x[i]; k.y = tr.y[i]; k.psi = Math.atan2(tr.ty[i], tr.tx[i]); k.hint = i; k.ai = Object.assign(C.makeAI(1, rnd), { sharp: 1, pace: 1.01, cons: 0.99 });
+  const laps = []; let last = 0, ps = null, still = 0, stuck = 0;
+  for (let t = 0; t < 240 * 260 && laps.length < 3; t++) {
+    if (t % 4 === 0) C.driveAI(k, k.ai, tr, L, pr, [k], 1 / 60);
+    C.stepKart(k, 1 / 240); C.collideWalls(k, tr);
+    still = Math.abs(k.vx) < 1 ? still + 1 : 0; stuck = Math.max(stuck, still / 240);
+    if (ps != null && ps - k.s > tr.length / 2) { laps.push((t - last) / 240); last = t; } ps = k.s;
+  }
+  return { best: Math.min(...laps.slice(1)), ok: laps.length === 3 && stuck < 3 };
+}
+if (!isMainThread) parentPort.on('message', (id) => {
+  const T = load(id), R = { x: [...T.x].reverse(), z: [...T.z].reverse(), w: [...T.w].reverse() }, r = {};
+  for (const c of ['adult', 'super', 'junior', 'drift']) { r[c] = lap(T, c); r[c + ' rev'] = lap(R, c); }
+  parentPort.postMessage({ id, r });
+}); else {
+  const idx = JSON.parse(fs.readFileSync(path.join(src, 'tracks.json'))), want = process.argv[2] || '', jobs = idx.map((t) => t.id).filter((id) => id !== 'houston-v24' && id.includes(want)), total = jobs.length; let bad = 0, done = 0;
+  for (let n = 0; n < Math.min(os.cpus().length, 12, total); n++) { const w = new Worker(__filename); const next = () => { const id = jobs.shift(); if (id) w.postMessage(id); else w.terminate(); };
+    w.on('message', ({ id, r }) => { const t = idx.find((q) => q.id === id), f = Object.entries(r).filter(([, v]) => !v.ok).map(([k]) => k); if (f.length) bad++;
+      console.log((f.length ? 'FAIL ' : 'ok   ') + id.padEnd(24), `adult ${r.adult.best.toFixed(2)}` + (t.rec ? ` (real record ${t.rec})` : ''), `super ${r.super.best.toFixed(2)} junior ${r.junior.best.toFixed(2)} drift ${r.drift.best.toFixed(2)}`, f.join(', '));
+      if (++done === total) { console.log(`${total - bad} of ${total} tracks OK`); process.exitCode = bad ? 1 : 0; } next(); }); w.on('error', (e) => { console.error(e); process.exit(1); }); next(); }
+}
