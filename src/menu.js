@@ -85,7 +85,7 @@ press($('oRev'),revGrid);$('oRev').onclick=()=>{revGrid=!revGrid;store.set('hks-
 let GHOSTON=store.get('hks-ghost-on')!==false;press($('oGhost'),GHOSTON);$('oGhost').onclick=()=>{GHOSTON=!GHOSTON;store.set('hks-ghost-on',GHOSTON);press($('oGhost'),GHOSTON)};
 press($('oStand'),standStart);$('oStand').onclick=()=>{standStart=!standStart;store.set('hks-stand',standStart);press($('oStand'),standStart)};
 $('oNight').onclick=()=>{NIGHT.set(!NIGHT.on);press($('oNight'),NIGHT.on)};
-const AIN=v=>v<20?'Rookie':v<45?'Casual':v<65?'Club racer':v<85?'Pro':v<=100?'Alien':'Legend';
+const AIN=v=>v<20?'Rookie':v<45?'Casual':v<65?'Club racer':v<85?'Pro':v<=100?'Alien':v<120?'Legend':'Unbeatable';
 $('aiLvl').value=aiLevel;$('aiName').textContent=AIN(aiLevel)+' · '+aiLevel;
 $('aiLvl').oninput=e=>{aiLevel=+e.target.value;$('aiName').textContent=AIN(aiLevel)+' · '+aiLevel;store.set('hks-ai',aiLevel)};
 

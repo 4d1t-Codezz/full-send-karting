@@ -483,6 +483,117 @@
     }
     const L = lineFrom(X, Y); L.lapEst = best; L.lapBase = speedProfile(base.x, base.y, kp).lap; return L;
   }
+  // ---- Legend AI. Its speed plan follows what stepKart really does (grip left over for braking and throttle, the rear's share of
+  // the brakes in a corner, speed scrubbed off at the limit, how long the kart takes to change direction, bumps, hills), so it can be
+  // driven right at the limit. Its line is searched with that plan, and aceDrive tracks the two closely.
+  const ACE_G = { pv: 0.1, kp: 16, kd: 5, sc: 0.6, bg: 2.4, bc: 1.06, tg: 2, pb: 0.02, rm: 1, near: 0.6, wall: 6 };
+  function acePlan(X, Y, kp, o = {}) {
+    const N = X.length, mu = o.mu || 1, bg = o.bg, gr = o.gr, m = kp.mass, yr = kp.yawResp * 1.5, F = () => new Float64Array(N), ds = F(), k0 = F(), k = F(), dk = F(), v = F();
+    for (let i = 0; i < N; i++) { const a = i ? i - 1 : N - 1, b = i + 1 === N ? 0 : i + 1; ds[i] = Math.hypot(X[b] - X[i], Y[b] - Y[i]); k0[i] = curvature3(X[a], Y[a], X[i], Y[i], X[b], Y[b]); }
+    for (let i = 0; i < N; i++) k[i] = (k0[i ? i - 1 : N - 1] + 2 * k0[i] + k0[i + 1 === N ? 0 : i + 1]) / 4;
+    for (let i = 0; i < N; i++) { const a = i ? i - 1 : N - 1; dk[i] = (k[i + 1 === N ? 0 : i + 1] - k[a]) / (ds[a] + ds[i]); }
+    const gm = (vv, i) => gripAt(kp, vv) * G * mu * (bg ? 0.8 + 0.2 * bg[i] : 1), res = (vv, i) => (0.6 * kp.cda * vv * vv + kp.crr * m * G) / m + (gr ? G * gr[i] : 0);
+    const dem = (vv, i) => vv * vv * Math.max(Math.abs(k[i]), Math.abs(k[i] + (vv * dk[i]) / yr)); // cornering asked for, including the yaw needed to change direction
+    const fits = (vv, i) => { const g = gm(vv, i); return dem(vv, i) <= g * Math.sqrt(Math.max(0.6, 1 - (1.5 / g) ** 2)); };
+    for (let i = 0; i < N; i++) { let lo = 1, hi = kp.vMax; if (fits(hi, i)) lo = hi; else for (let q = 0; q < 14; q++) { const c = (lo + hi) / 2; if (fits(c, i)) lo = c; else hi = c; } v[i] = lo; }
+    let s0 = 0; for (let i = 1; i < N; i++) if (v[i] < v[s0]) s0 = i;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let j = 0; j < N; j++) { const i = (s0 + j) % N, b = (i + 1) % N, vv = v[i], g = gm(vv, i), lat = dem(vv, i) / g, r = res(vv, i);
+        const a = Math.min(driveForce(kp, vv, 1) / m - r, lat >= 1 ? 0 : g * Math.sqrt(1 - lat * lat)), vn = Math.sqrt(Math.max(0.1, vv * vv + 2 * a * ds[i])); if (vn < v[b]) v[b] = vn; }
+      for (let j = N; j > 0; j--) { const i = (s0 + j) % N, q = (s0 + j - 1) % N, vv = v[i], g = gm(vv, i), lat = dem(vv, i) / g, B = bg ? bg[i] : 1, r = res(vv, i);
+        let a = (clamp(2 * (1 - lat / (0.72 + 0.28 * B)), 0, 1) * kp.brakeMax * B) / m + r;
+        if (lat > 0.7746) a = Math.min(a, g * Math.sqrt(Math.max(0, 1 - lat * lat)));
+        if (lat > 0.94) a = Math.max(a, Math.min(1, (lat - 0.94) / 0.05) * ((kp.usScrub ?? 0.45) * 0.9 * G + kp.regen / m + r));
+        const vn = Math.sqrt(Math.max(0.1, vv * vv + 2 * a * ds[q])); if (vn < v[q]) v[q] = vn; }
+    }
+    let t = 0; for (let i = 0; i < N; i++) t += (2 * ds[i]) / (v[i] + v[i + 1 === N ? 0 : i + 1]);
+    return { v, k, ds, lap: t };
+  }
+  function aceLine(tr, kp, o = {}) {
+    const margin = o.margin || 0.82, iters = o.iters || 30000, f = tr.field, base = racingLine2(tr, margin + 0.05, 3000), N = base.N, X = Float64Array.from(base.x), Y = Float64Array.from(base.y);
+    const z = o.bumps && o.bumps.length ? o.bumps : null, plan = () => acePlan(X, Y, kp, po), bumpy = () => (z ? Float64Array.from(X, (x, i) => bumpAt(z, x, Y[i]).g) : null), po = { mu: o.mu, gr: tr.gr, bg: bumpy() };
+    let seed = o.seed || 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, sx = new Float64Array(120), sy = new Float64Array(120); let best = plan().lap;
+    for (let it = 0; it < iters; it++) {
+      const fr = it / iters, i0 = Math.floor(rnd() * N), w = 2 + Math.floor(rnd() * (fr < 0.5 ? 16 : 9)), amp = (rnd() * 2 - 1) * (fr < 0.3 ? 0.5 : fr < 0.7 ? 0.2 : 0.07), span = Math.min(50, Math.ceil(2.2 * w), (N - 1) >> 1); let ok = true, n = 0;
+      for (let j = -span; j <= span; j++) { const q = wrap(i0 + j, N), h = amp * Math.exp(-(j * j) / (w * w)); sx[n] = X[q]; sy[n++] = Y[q]; X[q] += base.nx[q] * h; Y[q] += base.ny[q] * h; if (ok && sdf(f, X[q], Y[q], q) < margin) ok = false; }
+      const t = ok ? plan().lap : 1e9;
+      if (t < best) best = t; else { n = 0; for (let j = -span; j <= span; j++) { const q = wrap(i0 + j, N); X[q] = sx[n]; Y[q] = sy[n++]; } }
+      if (z && it % 5000 === 4999) { po.bg = bumpy(); best = plan().lap; }
+    }
+    return aceRef(X, Y, kp, po);
+  }
+  // Everything aceDrive needs: the line, how it bends, the speed at each point and the driver's gains. v: speeds worked out beforehand.
+  function aceRef(X, Y, kp, o = {}) { const L = lineFrom(Float64Array.from(X), Float64Array.from(Y)), P = acePlan(L.x, L.y, kp, o); return { L, N: L.N, k: P.k, ds: P.ds, v: o.v ? Float64Array.from(o.v) : P.v, lap: P.lap, g: Object.assign({}, ACE_G, o.g) }; }
+  // How far either side of the line a kart can be without touching a wall, smoothed so the edges can be followed.
+  function aceRoom(A, tr) {
+    const N = A.N, L = A.L, f = tr.field, side = (sd) => { const r = new Float64Array(N); for (let i = 0; i < N; i++) { let d = 0; while (d < 5 && sdf(f, L.x[i] + L.nx[i] * (d + 0.1) * sd, L.y[i] + L.ny[i] * (d + 0.1) * sd, i) > 0.8) d += 0.1; r[i] = d; }
+      const e = r.map((_, i) => Math.min(r[wrap(i - 1, N)], r[i], r[wrap(i + 1, N)])); for (let q = 0; q < 2 * N; q++) { const i = q % N, b = wrap(i + 1, N); e[b] = Math.min(e[b], e[i] + 0.2 * A.ds[i]); } for (let q = 2 * N; q > 0; q--) { const i = q % N, a = wrap(i - 1, N); e[a] = Math.min(e[a], e[i] + 0.2 * A.ds[a]); } return e; };
+    A.rl = side(1); A.rr = side(-1);
+  }
+  // Steering, throttle and brakes right at the limit. off: how far to one side of the line to drive; vCap: slower than this for traffic.
+  function aceDrive(k, A, p, off, pace, vCap) {
+    const kp = k.kp, g = A.g, N = A.N, v = Math.max(k.vx, 1); let ci = p.i, cs = p.t * A.ds[ci];
+    const at = (a, d) => { let i = p.i, s = p.t * A.ds[i] + d; while (s >= A.ds[i]) { s -= A.ds[i]; i = i + 1 === N ? 0 : i + 1; } const u = s / A.ds[i]; return a[i] * (1 - u) + a[i + 1 === N ? 0 : i + 1] * u; };
+    const c = Math.cos(k.psi), s = Math.sin(k.psi), WX = c * k.vx - s * k.vy, WY = s * k.vx + c * k.vy, tx = p.ny, ty = -p.nx;
+    let he = k.vx < 1 ? wrapA(k.psi - Math.atan2(ty, tx)) : Math.atan2(tx * WY - ty * WX, tx * WX + ty * WY), kr = at(A.k, v * g.pv), vr = at(A.v, v * g.pb) * pace, o = 0;
+    if (off) { // beside the line: follow the walls in where it gets narrow, and slow down in time for corners that are tighter there
+      const fit = (d) => (off > 0 ? Math.min(off, at(A.rl, d)) : Math.max(off, -at(A.rr, d))); o = fit(0); const o1 = fit(v * g.pv + 0.5); he -= (o1 - o) / (v * g.pv + 0.5); const w = Math.max(0.3, 1 - kr * o1); kr /= w;
+      for (let d = 0; d < 13; d += 2.5) { const od = fit(d), wd = Math.max(0.3, 1 - at(A.k, d) * od); if (wd < 1) { const vd = at(A.v, d) * pace * Math.sqrt(wd); vr = Math.min(vr, Math.sqrt(vd * vd + 12 * d)); } }
+      vr *= 1 - 0.01 * Math.min(2, Math.abs(o)); }
+    vr = Math.min(vr, vCap);
+    const B = k.bumpG == null ? 1 : k.bumpG, gm = gripAt(kp, v) * G * (0.8 + 0.2 * B), err = k.vx - vr, rm = ((gm * Math.sqrt(Math.max(0.6, 1 - ((k.ax || 0) / gm) ** 2))) / v) * g.rm;
+    let r = v * kr - (g.kp * clamp(p.lat - o, -1, 1) + g.kd * v * he) / v; const hard = err > 0 && vr < vCap && Math.abs(r) > rm * 0.97; // too fast for the corner: turn in past the limit to scrub speed off
+    if (hard || Math.abs(r) > rm) r = Math.sign(r) * rm * (hard ? 1 + clamp(err * g.sc, 0, 0.7) : 1);
+    k.steer = clamp(Math.atan((r * kp.L) / v) / (kp.steerMax / (1 + v / kp.steerFade)), -1, 1);
+    if (k.vx < 4) { // knocked to a crawl (or nose against the barrier): just aim the kart at the line a little way ahead
+      const d = 3, a = A.rl ? at(A.rl, d) : 0, b = A.rl ? at(A.rr, d) : 0, w = Math.min(0.8, (a + b) / 2), q = clamp(o, w - b, a - w), gx = at(A.L.x, d) + at(A.L.nx, d) * q - k.x, gy = at(A.L.y, d) + at(A.L.ny, d) * q - k.y, al = Math.atan2(-s * gx + c * gy, c * gx + s * gy); k.steer = clamp(Math.atan2(2 * kp.L * Math.sin(al), 2) / kp.steerMax, -1, 1); if (Math.abs(al) > 1.6) k.steer = Math.sign(al); }
+    else if (k.slide > 0.35) k.steer = clamp(-Math.sign(k.r) * 0.6 * k.slide, -1, 1);
+    if (err > 0.02) { k.throttle = 0; k.brake = Math.min(clamp(err * g.bg, 0, 1), clamp(2 * (1 - Math.abs(k.vx * k.r) / (g.bc * gm * (0.72 + 0.28 * B))), 0, 1)); if (k.brake < 0.05) k.brake = 0; }
+    else { k.brake = 0; k.throttle = clamp(0.2 - err * g.tg * 3, 0, 1); }
+  }
+  // Racing other karts: a few times a second, drive each way past (or behind) them forward in the real physics for a couple of
+  // seconds and take the one that gets furthest without touching anybody.
+  const SIM = ['x', 'y', 'psi', 'vx', 'vy', 'r', 'ax', 'ay', 'delta', 'slide', 'wallT', 'revT', 'turnT', 'bumpG', 'draft', 'slope', 'vLim'], CW = 1.5, CL = 2.1, PH = 1 / 40, PN = 90;
+  const gapTo = (A, a, b) => { const T = A.L.length; let d = b - a; if (d < -T / 2) d += T; else if (d > T / 2) d -= T; return d; };
+  function followCap(v, ds, vo) { const gap = ds - 2.5, cl = v - vo; return Math.max(vo < 1.5 ? 1.3 : 0, vo + clamp(gap * 1.6, -3, 8) - (cl > 0 && gap < cl * 0.4 ? cl * 0.5 : 0)); }
+  function aceRace(k, ai, tr, others, dt) {
+    const A = ai.ace, L = A.L; if (!A.rl) aceRoom(A, tr);
+    const fresh = ai.lineUsed !== L; if (fresh) { ai.lineUsed = L; ai.li = null; }
+    const p = project(L, k.x, k.y, ai.li == null ? nearest(L, k.x, k.y, tr.h ? k.hint : null) : ai.li, 6, 10); ai.li = p.i;
+    if (fresh) { ai.offset = clamp(p.lat, -3, 3); ai.offTarget = 0; ai.seeT = 0; ai.planT = 0; ai.near = []; ai.hang = 99; }
+    ai.seeT -= dt; if (ai.seeT <= 0) { ai.seeT = 1 / 60; ai.near.length = 0;
+      for (const o of others) { if (o === k || (o.x - k.x) ** 2 + (o.y - k.y) ** 2 > 400 || (k.z != null && o.z != null && Math.abs(o.z - k.z) > 1.2)) continue;
+        const q = project(L, o.x, o.y, p.i, 14, 26), ds = gapTo(A, p.s, q.s); if (Math.abs(q.lat) < 6 && ds > -7 && ds < 20) ai.near.push({ ds, lat: q.lat, i: q.i, s: q.s, v: Math.hypot(o.vx, o.vy), o }); } }
+    ai.planT -= dt; if (!ai.near.length) { ai.offTarget = 0; ai.hang = 99; ai.planT = Math.min(ai.planT, 0.02); }
+    else if (ai.planT <= 0) { ai.planT = 0.14; acePick(k, ai, A, p); }
+    ai.offset = aceOff(ai.offset + clamp(ai.offTarget - ai.offset, -ACE_SLEW * dt, ACE_SLEW * dt), p.lat);
+    let cap = ai.hang; for (const n of ai.near) if (n.ds > 0.3 && Math.abs(n.lat - p.lat) < CW - 0.05) cap = Math.min(cap, followCap(k.vx, n.ds, n.v));
+    aceDrive(k, A, p, Math.abs(ai.offset) < 0.02 ? 0 : ai.offset, ai.pace, cap);
+  }
+  const ACE_SLEW = 2.6; let simK = null;
+  const aceOff = (o, lat) => clamp(o, lat - ACE_G.near, lat + ACE_G.near); // knocked off the line: come back to it gradually, not all at once
+  function acePick(k, ai, A, p) {
+    const near = ai.near, N = A.N, T = [0, ai.offTarget, -0.9, 0.9, -1.7, 1.7, -2.6, 2.6];
+    for (const n of near) { // where the others will be: they keep their side of the road and their pace relative to ours through each corner
+      if (!n.S) { n.S = new Float64Array(PN); n.V = new Float64Array(PN); } const rel = clamp(n.v / A.v[n.i], 0.3, 1.02); let i = n.i, f = 0, v = n.v, s = n.ds;
+      for (let t = 0; t < PN; t++) { v += clamp(A.v[i] * rel - v, -11 * PH, 5 * PH); s += v * PH; f += v * PH; while (f >= A.ds[i]) { f -= A.ds[i]; i = i + 1 === N ? 0 : i + 1; } n.S[t] = s; n.V[t] = v; }
+      if (n.ds > -3) T.push(n.lat - CW - 0.2, n.lat + CW + 0.2); }
+    if (!simK) simK = makeKart(k.kp); const q = simK; q.kp = k.kp; let best = -1e9, bt = 0, bh = 99; const seen = [];
+    for (let c = 0; c < T.length + 1; c++) {
+      const hang = c === T.length ? Math.max(2.5, k.vx - 2.5) : 99, tg = c === T.length ? clamp(p.lat, -3, 3) : clamp(T[c], -3.5, 3.5); if (hang === 99) { if (seen.some((w) => Math.abs(w - tg) < 0.15)) continue; seen.push(tg); }
+      for (const a of SIM) q[a] = k[a]; q.wash = false; q.hold = false;
+      let off = ai.offset, li = p.i, s0 = p.s, go = 0, pen = 0, lat = p.lat;
+      for (let t = 0; t < PN; t++) {
+        const w = project(A.L, q.x, q.y, li, 1, 3); li = w.i; go += gapTo(A, s0, w.s); s0 = w.s; lat = w.lat; off = aceOff(off + clamp(tg - off, -ACE_SLEW * PH, ACE_SLEW * PH), lat); const ex = Math.max(lat - A.rl[li], -lat - A.rr[li]) - 0.15; if (ex > 0) pen += (0.5 + 4 * ex) * PH * ACE_G.wall;
+        let cap = t < 12 ? hang : 99; for (const n of near) { const d = n.S[t] - go, dl = Math.abs(n.lat - lat); if (d > 0.3 && dl < CW - 0.05) cap = Math.min(cap, followCap(q.vx, d, n.V[t]));
+          if (Math.abs(d) < CL && dl < CW) pen += (1.5 + 6 * (CW - dl)) * (d < -1 ? 0.3 : 1) * PH * 6; }
+        if (pen > 40) break; aceDrive(q, A, w, off, ai.pace, cap); stepKart(q, PH); }
+      let sc = go + 0.5 * q.vx - pen - 0.15 * Math.abs(tg) + (Math.abs(tg - ai.offTarget) < 0.15 && hang === 99 ? 0.35 : 0); for (const n of near) if (n.ds > 0 && go > n.S[PN - 1] + 1) sc += 1.5;
+      if (sc > best) { best = sc; bt = tg; bh = hang; }
+    }
+    ai.offTarget = bt; ai.hang = bh;
+  }
+  const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   // AI driver. Personality: pace (target speed vs the ideal profile), cons (consistency: line accuracy,
   // braking-point scatter, mistakes), aggr (how readily it attacks and defends).
   function makeAI(level, rnd = Math.random) {
@@ -494,6 +605,7 @@
   function driveAI(k, ai, tr, line, prof, others, dt) {
     if (ai.pace == null) Object.assign(ai, makeAI(ai.skill != null ? (ai.skill - 0.9) / 0.1 : 0.7));
     if (ai.path) return followPath(k, ai);
+    if (ai.ace && ai.ace.L === line && !ai.formation) return aceRace(k, ai, tr, others, dt);
     if (ai.lineUsed !== line) { ai.lineUsed = line; ai.li = null; } // switched lines (own race line <-> shared line): find our place afresh
     const N = line.N, spd = Math.hypot(k.vx, k.vy), L = tr.length, rnd = ai.rnd || Math.random;
     const p = project(line, k.x, k.y, ai.li == null ? nearest(line, k.x, k.y, tr.h ? k.hint : null) : ai.li, 6, 10); ai.li = p.i;
@@ -603,5 +715,5 @@
   }
   // near: only look around this index (for tracks that cross over themselves)
   function nearest(L, x, y, near) { let b = 0, bd = 1e18; for (let i = 0; i < L.N; i++) { if (near != null) { const q = Math.abs(i - near); if (Math.min(q, L.N - q) > 30) continue; } const d = (L.x[i] - x) ** 2 + (L.y[i] - y) ** 2; if (d < bd) { bd = d; b = i; } } return b; }
-  root.KartCore = { ribAt, ribbon, ribbonTrack, heightAt, settle, gripAt, racingLineFast, lineFrom, nearest, followPath, makeAI, bumpAt, slipstream, KARTS, sdf, buildTrack, project, racingLine, racingLine2, speedProfile, makeKart, stepKart, collideWalls, collideKarts, driveAI, wrap, clamp, G };
+  root.KartCore = { acePlan, aceRoom, aceLine, aceRef, ACE_G, ribAt, ribbon, ribbonTrack, heightAt, settle, gripAt, racingLineFast, lineFrom, nearest, followPath, makeAI, bumpAt, slipstream, KARTS, sdf, buildTrack, project, racingLine, racingLine2, speedProfile, makeKart, stepKart, collideWalls, collideKarts, driveAI, wrap, clamp, G };
 })(typeof window !== 'undefined' ? window : globalThis);

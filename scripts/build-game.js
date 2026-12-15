@@ -44,6 +44,7 @@ h = h.replace('/*EDITOR*/', () => fs.readFileSync(src('editor.js'), 'utf8'));
 h = h.replace('/*CONTROLS*/', () => fs.readFileSync(src('controls.js'), 'utf8'));
 h = h.replace('/*MENU*/', () => fs.readFileSync(src('menu.js'), 'utf8'));
 h = h.replace('/*TRACKLIB*/', () => fs.readFileSync(src('tracklib.js'), 'utf8')).replace('/*TRACKS*/', () => fs.readFileSync(src('tracks.json'), 'utf8').trim());
+h = h.replace('/*ACE*/', () => fs.readFileSync(src('ace.json'), 'utf8').trim());
 h = h.replace('/*CORE*/', () => fs.readFileSync(src('core.js'), 'utf8')).replace('/*TRACK*/', () => fs.readFileSync(src('track.json'), 'utf8')).replace('/*FLOOR*/', () => fs.readFileSync(src('floor.json'), 'utf8'));
 fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>' + h + '</body></html>');
 console.log('game/index.html', (h.length / 1024).toFixed(0) + ' KB', online && online.url ? '(online on)' : '(online off: add online.json)', modelTag ? '(licensed kart model on)' : '(built-in karts)');

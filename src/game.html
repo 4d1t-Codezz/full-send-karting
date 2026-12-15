@@ -423,11 +423,13 @@ const C=KartCore, tr=RIB||C.buildTrack(TRACK,{x0:FLOOR.x0,z0:FLOOR.z0,res:FLOOR.
 if(HOU)tr.cfield={x0:FLOOR.x0,z0:FLOOR.z0,res:FLOOR.res,w:FLOOR.w,h:FLOOR.h,d:FIELD.d}; // collisions: track + pit lane
 const hAt=i=>tr.h?tr.h[i]:0,TOP=tr.h?Math.max(...tr.h):0;// road height (only tracks made in the editor have hills)
 const HASPIT=HOU;// only Houston's pit lane is mapped; everywhere else sessions start and end on the track
-// Legend AI (skill over 100): its own tighter racing line, optimised for the kart class it drives (the shared line is built
-// for a reference kart), corner speeds up to the grip limit, and sharper throttle and braking. At 120 an Adult kart laps ~27.9,
-// about the real record. Not for drift karts, which are quicker on the shared line.
-const AILINE={};function legendLine(cls,lvl){const e=C.clamp((lvl-1)/.2,0,1);if(e<=0||C.KARTS[cls].drift)return null;
-  const L=AILINE[cls]||(AILINE[cls]=C.racingLineFast(tr,C.KARTS[cls],{iters:20000,margin:1}));return{line:L,prof:C.speedProfile(L.x,L.y,C.KARTS[cls],.95+.08*e),sharp:e}}
+// Legend AI (skill over 100): its own line and speed plan for the kart class it drives (the shared line is built for a
+// reference kart), tracked right at the grip limit with no mistakes. It gets no extra grip or power: same kart, same physics.
+// Houston's were searched for offline, lap after lap in the real physics (src/ace.json: an Adult kart does 26.7 at 120);
+// everywhere else they're worked out here. Not for drift karts, which need a different way of driving.
+const ACEDATA=/*ACE*/,AILINE={};function legendLine(cls,lvl){const e=C.clamp((lvl-1)/.2,0,1),kp=C.KARTS[cls];if(e<=0||kp.drift)return null;
+  if(!AILINE[cls]){const D=HOU&&ACEDATA[cls+(REV?'r':'')];AILINE[cls]=D?C.aceRef(D.x,D.y,kp,{v:D.v,g:D.g}):C.aceLine(tr,kp)}
+  const A=AILINE[cls];return{line:A.L,prof:A,ace:A,pace:.925+.075*e}}
 const PROF={adult:C.speedProfile(line.x,line.y,C.KARTS.adult),junior:C.speedProfile(line.x,line.y,C.KARTS.junior),drift:C.speedProfile(line.x,line.y,C.KARTS.drift),super:C.speedProfile(line.x,line.y,C.KARTS.super)};
 const $=id=>document.getElementById(id);
 const store=SAVE;
@@ -1276,8 +1278,8 @@ function setup(){clearKarts();PIT.nb=0;const kp=C.KARTS[kclass];simTime=0;raceDo
     if(!player){player=makeEntry(tunedKP(),COLORS[0],false,0,NET.name||'You');place(player,GRID[5]);karts.push(player)}
     raceState='countdown';countdown=0;bestRec=null;bestSec=[null,null,null]}
   else{const names=['R. Ortiz','J. Nguyen','M. Okafor','S. Patel','D. Fischer'];const slot=3;const lvl=aiLevel/100;
-    const leg=legendLine(kclass,lvl);
-    const ais=names.map((n,i)=>{const k=makeEntry(kp,COLORS[1+i],true,lvl,n);if(leg){k.ai.line=leg.line;k.ai.prof=leg.prof;k.ai.sharp=leg.sharp}return k}).sort((a,b)=>revGrid?a.ai.pace-b.ai.pace:b.ai.pace-a.ai.pace);
+    const leg=legendLine(kclass,lvl),n0=Math.floor(Math.random()*5);// which of the Legends is quickest today
+    const ais=names.map((n,i)=>{const k=makeEntry(kp,COLORS[1+i],true,lvl,n);if(leg)Object.assign(k.ai,{line:leg.line,prof:leg.prof,ace:leg.ace,pace:leg.pace*(1-.002*((i+n0)%5)),cons:1,aggr:.8});return k}).sort((a,b)=>revGrid?a.ai.pace-b.ai.pace:b.ai.pace-a.ai.pace);
     player=makeEntry(tunedKP(),COLORS[0],false,0,NET.name||'You',GARAGE);let a=0;
     if(standStart){for(let j=0;j<6;j++){const k=j===slot?player:ais[a++];k.gridSlot=j;place(k,GRID[j]);karts.push(k);if(k.ai){k.ai.released=true;k.ai.parked=false;k.ai.formation=false}}
       raceState='countdown';FORM.on=false;countdown=0;START.outT=5+.4+Math.random()*2.6;bestRec=null;bestSec=[null,null,null]}
@@ -1443,7 +1445,7 @@ function netRemotes(dt){if(mode!=='online')return;const now=performance.now()-11
     const L=q.last;k.lap=L.lap;k.s=L.s;k.lapStart=L.ls?0:null;k.finished=!!L.f;k.finishT=L.ft;k.best=L.b;if(L.n)k.name=L.n;if(tr.h){k.hint=sIdx(k.s);C.settle(k,tr)}}}
 function onLine(k){const t=simTime;
   if(k.lapStart!==null&&k.cp===3){const lap=t-k.lapStart,part=!!k.part;k.part=false;k.laps.push(lap);k.lap++;// part: it was already past the line at the green flag, so this wasn't a full lap and can't be a best or a record
-    if(!part&&!k.remote&&!(k===player&&TUNE.on())&&k.rec&&k.rec.length/4>=lap*30-3&&k.sec.every(v=>v!=null)&&(TB==null||lap<TB.lap)){const nm=k===player?(NET.name||'You'):k.name;
+    if(!part&&!k.remote&&!(k===player&&TUNE.on())&&!(k.ai&&k.ai.ace)&&k.rec&&k.rec.length/4>=lap*30-3&&k.sec.every(v=>v!=null)&&(TB==null||lap<TB.lap)){const nm=k===player?(NET.name||'You'):k.name;
       TB={lap,t:k.rec.slice(),sec:k.sec.slice(),name:nm,mine:k===player};store.set(TBKEY(),TB);showTB();if(k===player)NET.recPut(kclass,TB);else note('Track record · '+nm+' '+fmt(lap),4)}
     if(k===player){$('last').textContent=fmt(lap);const isBest=!part&&(k.best==null||lap<k.best);
       if(isBest){k.best=lap;$('best').textContent=fmt(lap);if(!TUNE.on())NET.submit(kclass,lap);if(mode==='practice'&&!TUNE.on()){bestRec={lap,t:curRec.slice(),sec:k.sec.slice()};bestSec=k.sec.slice();store.set('hks-ghost-'+TKEY+'-'+kclass,bestRec)}flash('Best lap',fmt(lap))}
