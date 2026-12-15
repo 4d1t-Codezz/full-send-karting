@@ -45,6 +45,19 @@ jobs:
       - name: Package (Windows)
         if: runner.os == 'Windows'
         run: npx electron-builder --win --x64 --publish never
+      # Copies installed before the rename look for the old file names (and, on a Mac, the old app name inside the zip).
+      - name: Files for the old in-app updater (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          for a in arm64 x64; do
+            rm -rf old && mkdir old && ditto -x -k "dist/Full-Send-Karting-mac-$a.zip" old
+            mv "old/Full Send Karting.app" "old/Houston Kart Sim.app"
+            ditto -c -k --sequesterRsrc --keepParent "old/Houston Kart Sim.app" "dist/Houston-Kart-Sim-mac-$a.zip"
+          done
+      - name: Files for the old in-app updater (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: cp dist/Full-Send-Karting-Setup.exe dist/Houston-Kart-Sim-Setup.exe
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ runner.os }}

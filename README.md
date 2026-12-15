@@ -1,33 +1,33 @@
-# Houston Kart Sim
+# Full Send Karting
 
 An indoor kart racing simulator for Windows and macOS: realistic kart physics, AI racers with an adjustable skill slider, a pit lane with formation laps, adult / junior / drift karts, a garage for your kart and helmet, night races with LED barriers, helmet and TV-broadcast cameras, V10 / V8 / V6-turbo engine sounds, a worldwide lap-time leaderboard and live online races.
 
-![Houston Kart Sim](docs/screenshot.jpg)
+![Full Send Karting](docs/screenshot.jpg)
 
 ## Play in your browser
 
-**https://4d1t-codezz.github.io/houston-kart-sim/** — nothing to install. Works in Chrome, Edge, Safari and Firefox on a laptop or desktop with a keyboard or gamepad. Your best laps and settings are saved in that browser.
+**https://4d1t-codezz.github.io/full-send-karting/** — nothing to install. Works in Chrome, Edge, Safari and Firefox on a laptop or desktop with a keyboard or gamepad. Your best laps and settings are saved in that browser.
 
 ## Install
 
 **Windows:** open PowerShell and run:
 
 ```powershell
-irm https://raw.githubusercontent.com/4d1t-Codezz/houston-kart-sim/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/4d1t-Codezz/full-send-karting/main/install.ps1 | iex
 ```
 
 **Mac:** open Terminal and run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/4d1t-Codezz/houston-kart-sim/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/4d1t-Codezz/full-send-karting/main/install.sh | bash
 ```
 
 Each installer downloads the latest release, installs it, and starts the game. Run the same line again to update.
 
-Prefer to download by hand? Grab the latest build from the [Releases page](https://github.com/4d1t-Codezz/houston-kart-sim/releases/latest):
+Prefer to download by hand? Grab the latest build from the [Releases page](https://github.com/4d1t-Codezz/full-send-karting/releases/latest):
 
-- **Windows:** `Houston-Kart-Sim-Setup.exe`. Windows may show "Windows protected your PC" because the app isn't code-signed; click **More info → Run anyway**.
-- **Mac:** `Houston-Kart-Sim-mac-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel). The app isn't notarized, so the first time, right-click it and choose **Open**, or allow it under **System Settings → Privacy & Security**.
+- **Windows:** `Full-Send-Karting-Setup.exe`. Windows may show "Windows protected your PC" because the app isn't code-signed; click **More info → Run anyway**.
+- **Mac:** `Full-Send-Karting-mac-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel). The app isn't notarized, so the first time, right-click it and choose **Open**, or allow it under **System Settings → Privacy & Security**.
 
 ## Controls
 

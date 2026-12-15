@@ -1,4 +1,4 @@
-<title>Houston Kart Sim</title>
+<title>Full Send Karting</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -138,7 +138,7 @@ details ul{padding-left:18px;margin:8px 0} kbd{font:600 12px var(--mono);backgro
 <div id="menu">
   <div class="card pane" id="mainCard">
     <div class="lbl" style="color:var(--led)">Indoor electric karting · Houston layout</div>
-    <h1>Houston <em>Kart</em> Sim</h1>
+    <h1>Full Send <em>Karting</em></h1>
     <p class="sub">The current Houston layout (map dated July 2, 2025), traced from the published track map, with LED-lit barriers. You drive a 20&nbsp;hp electric rental kart: instant torque, a 35&nbsp;mph top speed, strong brakes and a solid rear axle. The track is laid out at full scale, about a quarter mile around.</p>
     <div class="recs">
       <div class="rec"><span>Real record · adult</span><b>27.883</b></div>
@@ -488,7 +488,7 @@ const SLOTMARK=(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.25),ne
  for(let i=0;i<600;i++){cg.fillStyle='rgba(0,0,0,'+(Math.random()*.08).toFixed(3)+')';cg.fillRect(Math.random()*256,Math.random()*512,1,4+Math.random()*30)}
  const ctex=new THREE.CanvasTexture(cc);ctex.wrapS=ctex.wrapT=THREE.RepeatWrapping;ctex.encoding=THREE.sRGBEncoding;
  const wc=document.createElement('canvas');wc.width=1024;wc.height=128;const wg=wc.getContext('2d');wg.fillStyle='#0b0c0e';wg.fillRect(0,0,1024,128);for(let i=0;i<64;i++){wg.fillStyle=i%2?'#e9e9e9':'#111';wg.fillRect(i*16,0,16,8);wg.fillStyle=i%2?'#111':'#e9e9e9';wg.fillRect(i*16,8,16,8)}
- wg.fillStyle='#19c3ff';wg.font='bold 54px Arial';wg.fillText('HOUSTON KART SIM',40,92);wg.fillStyle='#c4161f';wg.fillRect(600,48,380,10);wg.fillRect(600,66,300,10);
+ wg.fillStyle='#19c3ff';wg.font='bold 54px Arial';wg.fillText('FULL SEND KARTING',40,92);wg.fillStyle='#c4161f';wg.fillRect(600,48,380,10);wg.fillRect(600,66,300,10);
  const wtex=new THREE.CanvasTexture(wc);wtex.wrapS=THREE.RepeatWrapping;wtex.encoding=THREE.sRGBEncoding;
  const sides=[[W,cx,z0+D,0],[W,cx,z0,Math.PI],[D,x0,-cy,Math.PI/2],[D,x0+W,-cy,-Math.PI/2]];
  for(const [w,x,z,r] of sides){const t=ctex.clone();t.needsUpdate=true;t.repeat.set(w/3,(HT-2.4)/6);
@@ -524,7 +524,7 @@ const SLOTMARK=(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.25),ne
   const rail=new THREE.Mesh(new THREE.BoxGeometry(dw,.05,.06),MAT_ALU());rail.position.set(dx,4.25,dz);scene.add(rail);
   for(let x=dx-dw/2;x<=dx+dw/2+.01;x+=2){const p=new THREE.Mesh(new THREE.BoxGeometry(.05,1.1,.05),MAT_ALU());p.position.set(x,3.7,dz);scene.add(p)}
   const wm=new THREE.MeshBasicMaterial({color:new THREE.Color(1.4,1.25,1.0)});for(let x=dx-dw/2+2;x<dx+dw/2-2;x+=4.5){const w=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.5),wm);w.position.set(x,1.4,z0+D-.05);w.rotation.y=Math.PI;scene.add(w)}}
- const sc=document.createElement('canvas');sc.width=1024;sc.height=320;const sg=sc.getContext('2d');sg.fillStyle='#05080b';sg.fillRect(0,0,1024,320);sg.fillStyle='#19c3ff';sg.font='bold 70px Arial';sg.fillText('HOUSTON KART SIM',40,100);
+ const sc=document.createElement('canvas');sc.width=1024;sc.height=320;const sg=sc.getContext('2d');sg.fillStyle='#05080b';sg.fillRect(0,0,1024,320);sg.fillStyle='#19c3ff';sg.font='bold 70px Arial';sg.fillText('FULL SEND KARTING',40,100);
  sg.fillStyle='#e8eef3';sg.font='bold 44px monospace';['P1  ORTIZ     28.912','P2  NGUYEN    29.104','P3  OKAFOR    29.330'].forEach((s,i)=>sg.fillText(s,40,170+i*52));
  const st=new THREE.CanvasTexture(sc);st.encoding=THREE.sRGBEncoding;const scr=new THREE.Mesh(new THREE.PlaneGeometry(9,2.8),new THREE.MeshBasicMaterial({map:st,color:new THREE.Color(1.6,1.6,1.6)}));
  scr.position.set(cx,7,z0+D-.08);scr.rotation.y=Math.PI;scene.add(scr)}
@@ -648,7 +648,7 @@ function livery2(L){const c=document.createElement('canvas');c.width=1024;c.heig
   const shard=(x,w,top,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(x,512);g.lineTo(x+w*1.5,top);g.lineTo(x+w*2.2,top);g.lineTo(x+w*.7,512);g.closePath();g.fill()};
   if(L.style!=='stealth'){for(let i=0;i<6;i++)shard(i*175+20,70,290-((i%2)*40),L.style==='split'?B:A);g.fillStyle='rgba(255,255,255,.9)';for(let i=0;i<6;i++){g.beginPath();g.moveTo(i*175+150,512);g.lineTo(i*175+238,300);g.lineTo(i*175+250,300);g.lineTo(i*175+162,512);g.fill()}}
   g.fillStyle=L.style==='gloss'?'#0d0e10':A;g.beginPath();g.moveTo(0,186);g.lineTo(1024,140);g.lineTo(1024,170);g.lineTo(0,216);g.closePath();g.fill();
-  g.fillStyle=L.style==='stealth'?A:'rgba(255,255,255,.95)';g.font='900 italic 86px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('HKS',300,110);g.font='bold italic 30px Arial';g.fillStyle=L.style==='stealth'?'rgba(255,255,255,.5)':A;g.fillText('HOUSTON KART SIM · RACE TEAM',380,250);
+  g.fillStyle=L.style==='stealth'?A:'rgba(255,255,255,.95)';g.font='900 italic 86px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('FSK',300,110);g.font='bold italic 30px Arial';g.fillStyle=L.style==='stealth'?'rgba(255,255,255,.5)':A;g.fillText('FULL SEND KARTING · RACE TEAM',380,250);
   g.fillStyle='#0b0b0c';g.beginPath();g.arc(840,118,64,0,7);g.fill();g.strokeStyle=A;g.lineWidth=8;g.stroke();g.fillStyle='#f4f5f6';g.font='900 66px Arial';g.fillText(String(num),840,122);
   const lg=g.createLinearGradient(0,0,0,512);lg.addColorStop(0,'rgba(0,0,0,.3)');lg.addColorStop(.12,'rgba(0,0,0,0)');lg.addColorStop(.88,'rgba(0,0,0,0)');lg.addColorStop(1,'rgba(0,0,0,.3)');g.fillStyle=lg;g.fillRect(0,0,1024,512);
   for(let i=0;i<380;i++){g.fillStyle='rgba(0,0,0,'+(Math.random()*.14).toFixed(3)+')';g.fillRect(Math.random()*1024,Math.random()*512,1+Math.random()*22,1)}
@@ -668,8 +668,8 @@ function livery(color,num){const c=document.createElement('canvas');c.width=1024
   g.fillStyle='#f4f5f6';g.beginPath();g.moveTo(0,300);g.lineTo(1024,250);g.lineTo(1024,330);g.lineTo(0,390);g.closePath();g.fill();
   g.fillStyle=C2;for(let i=0;i<7;i++){const x=i*160+40;g.beginPath();g.moveTo(x,512);g.lineTo(x+90,300);g.lineTo(x+130,300);g.lineTo(x+50,512);g.closePath();g.fill()}
   g.fillStyle='#0d0e10';g.beginPath();g.moveTo(0,190);g.lineTo(1024,150);g.lineTo(1024,175);g.lineTo(0,215);g.closePath();g.fill();
-  g.fillStyle='rgba(255,255,255,.95)';g.font='bold italic 70px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('HKS RACING',420,128+0);
-  g.fillStyle='#0d0e10';g.font='bold italic 44px Arial';g.fillText('KART TEAM HOUSTON',420,345);
+  g.fillStyle='rgba(255,255,255,.95)';g.font='bold italic 70px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('FSK RACING',420,128+0);
+  g.fillStyle='#0d0e10';g.font='bold italic 44px Arial';g.fillText('FULL SEND KARTING',420,345);
   g.fillStyle='#f4f5f6';g.beginPath();g.arc(860,128,58,0,7);g.fill();g.fillStyle='#111';g.font='bold 64px Arial';g.fillText(String(num),860,132);
   const lg=g.createLinearGradient(0,0,0,512);lg.addColorStop(0,'rgba(0,0,0,.25)');lg.addColorStop(.12,'rgba(0,0,0,0)');lg.addColorStop(.88,'rgba(0,0,0,0)');lg.addColorStop(1,'rgba(0,0,0,.25)');g.fillStyle=lg;g.fillRect(0,0,1024,512);
   for(let i=0;i<300;i++){g.fillStyle='rgba(0,0,0,'+(Math.random()*.1).toFixed(3)+')';g.fillRect(Math.random()*1024,Math.random()*512,1+Math.random()*18,1)}

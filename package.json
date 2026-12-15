@@ -1,10 +1,10 @@
 {
-  "name": "houston-kart-sim",
-  "productName": "Houston Kart Sim",
+  "name": "full-send-karting",
+  "productName": "Full Send Karting",
   "version": "1.17.0",
-  "description": "Indoor kart racing simulator: realistic kart physics, AI racers, online leaderboard and multiplayer.",
+  "description": "Kart racing simulator: real indoor kart tracks, a track editor, realistic kart physics, AI racers, online leaderboard and multiplayer.",
   "main": "main.js",
-  "author": "Houston Kart Sim contributors",
+  "author": "Full Send Karting contributors",
   "license": "MIT",
   "private": true,
   "scripts": {
@@ -23,7 +23,7 @@
   },
   "build": {
     "appId": "io.github.houstonkartsim",
-    "productName": "Houston Kart Sim",
+    "productName": "Full Send Karting",
     "files": [
       "main.js",
       "game/**/*",
@@ -41,23 +41,24 @@
       ],
       "category": "public.app-category.racing-games",
       "identity": null,
-      "artifactName": "Houston-Kart-Sim-mac-${arch}.${ext}"
+      "artifactName": "Full-Send-Karting-mac-${arch}.${ext}"
     },
     "dmg": {
-      "artifactName": "Houston-Kart-Sim-mac-${arch}.${ext}"
+      "artifactName": "Full-Send-Karting-mac-${arch}.${ext}"
     },
     "win": {
       "target": [
         "nsis"
       ],
-      "artifactName": "Houston-Kart-Sim-Setup.${ext}"
+      "artifactName": "Full-Send-Karting-Setup.${ext}"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Houston Kart Sim"
+      "shortcutName": "Full Send Karting",
+      "include": "build/installer.nsh"
     }
   }
 }

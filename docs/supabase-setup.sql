@@ -1,4 +1,4 @@
--- Houston Kart Sim: online backend (run once in your Supabase project's SQL editor).
+-- Full Send Karting: online backend (run once in your Supabase project's SQL editor).
 -- Stores every lap posted by players; the leaderboard view keeps each player's best lap per class.
 create table if not exists public.laps (
   id bigint generated always as identity primary key,
