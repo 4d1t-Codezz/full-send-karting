@@ -9,6 +9,7 @@
   "private": true,
   "scripts": {
     "test:tracks": "node scripts/test-tracks.js",
+    "test:editor": "node scripts/test-editor.js",
     "build:game": "node scripts/build-game.js",
     "start": "npm run build:game && electron .",
     "dist:mac": "npm run build:game && electron-builder --mac --arm64 --x64 --publish never",

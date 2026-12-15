@@ -37,6 +37,10 @@ const onlineTag = '<script src="vendor/supabase.js"></script>\n<script>window.HK
 const modelFile = path.join(R, 'assets-private', 'kart.glb'); let modelTag = '';
 if (fs.existsSync(modelFile)) { fs.writeFileSync(path.join(V, 'kart-model.js'), 'window.KART_GLB_B64="' + fs.readFileSync(modelFile).toString('base64') + '";'); modelTag = '<script src="vendor/GLTFLoader.js"></script>\n<script src="vendor/kart-model.js"></script>\n'; }
 h = h.replace('<script>/*CORE*/</script>', onlineTag + '\n' + modelTag + '<script>/*CORE*/</script>');
+// every track but Houston is its own small script, loaded only when that track is picked (fetch doesn't work on file://);
+// outdoor photos and the scanned tyre load only for tracks that use them
+for (const d of ['tracks', 'assets']) { fs.mkdirSync(path.join(out, d), { recursive: true }); for (const f of fs.readdirSync(src(d))) if (f.endsWith('.js')) fs.copyFileSync(src(d + '/' + f), path.join(out, d, f)); }
+h = h.replace('/*TRACKLIB*/', () => fs.readFileSync(src('tracklib.js'), 'utf8')).replace('/*TRACKS*/', () => fs.readFileSync(src('tracks.json'), 'utf8').trim());
 h = h.replace('/*CORE*/', () => fs.readFileSync(src('core.js'), 'utf8')).replace('/*TRACK*/', () => fs.readFileSync(src('track.json'), 'utf8')).replace('/*FLOOR*/', () => fs.readFileSync(src('floor.json'), 'utf8'));
 fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>' + h + '</body></html>');
 console.log('game/index.html', (h.length / 1024).toFixed(0) + ' KB', online && online.url ? '(online on)' : '(online off: add online.json)', modelTag ? '(licensed kart model on)' : '(built-in karts)');
