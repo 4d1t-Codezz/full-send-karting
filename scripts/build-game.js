@@ -40,6 +40,7 @@ h = h.replace('<script>/*CORE*/</script>', onlineTag + '\n' + modelTag + '<scrip
 // every track but Houston is its own small script, loaded only when that track is picked (fetch doesn't work on file://);
 // outdoor photos and the scanned tyre load only for tracks that use them
 for (const d of ['tracks', 'assets']) { fs.mkdirSync(path.join(out, d), { recursive: true }); for (const f of fs.readdirSync(src(d))) if (f.endsWith('.js')) fs.copyFileSync(src(d + '/' + f), path.join(out, d, f)); }
+h = h.replace('/*EDITOR*/', () => fs.readFileSync(src('editor.js'), 'utf8'));
 h = h.replace('/*MENU*/', () => fs.readFileSync(src('menu.js'), 'utf8'));
 h = h.replace('/*TRACKLIB*/', () => fs.readFileSync(src('tracklib.js'), 'utf8')).replace('/*TRACKS*/', () => fs.readFileSync(src('tracks.json'), 'utf8').trim());
 h = h.replace('/*CORE*/', () => fs.readFileSync(src('core.js'), 'utf8')).replace('/*TRACK*/', () => fs.readFileSync(src('track.json'), 'utf8')).replace('/*FLOOR*/', () => fs.readFileSync(src('floor.json'), 'utf8'));

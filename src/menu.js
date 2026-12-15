@@ -60,13 +60,13 @@ const PRESETS=[['#ff6a00','#ffd400','carbon','#111216','#ff6a00','flames','#ff6a
 // ---- Pages
 const PAGES=[...document.querySelectorAll('.page')];let page='drive';
 function go(p){page=p;for(const s of PAGES)s.hidden=s.dataset.page!==p;for(const b of $('tabs').children){if(b.dataset.go===p){b.setAttribute('aria-current','page');b.scrollIntoView({block:'nearest',inline:'nearest'})}else b.removeAttribute('aria-current')}
-  $('menu').classList.toggle('wide',PAGES.find(s=>s.dataset.page===p).classList.contains('wide'));$('menu').classList.toggle('gar',p==='garage');GAR.show(p==='garage');
+  $('menu').classList.toggle('wide',PAGES.find(s=>s.dataset.page===p).classList.contains('wide'));$('menu').classList.toggle('gar',p==='garage');$('menu').classList.toggle('edt',p==='editor');if(p!=='editor')ED.show(false);GAR.show(p==='garage');if(p==='editor')ED.show(true);
   if(p==='tracks')drawTracks();if(p==='times'){refreshLB();drawMine()}if(p==='online')netUI()}
 for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>go(b.dataset.go);
-function setMenu(v){$('menu').hidden=v==='off';$('mainCard').hidden=v!=='menu';$('results').hidden=v!=='results';$('menu').classList.toggle('over',v==='results');document.body.classList.toggle('inmenu',v!=='off');GAR.show(v==='menu'&&page==='garage')}
+function setMenu(v){$('menu').hidden=v==='off';$('mainCard').hidden=v!=='menu';$('results').hidden=v!=='results';$('menu').classList.toggle('over',v==='results');document.body.classList.toggle('inmenu',v!=='off');GAR.show(v==='menu'&&page==='garage');ED.show(v==='menu'&&page==='editor')}
 
 // ---- Drive page
-let want='practice',over=true;// over: there is no session to go back to
+let TESTING=false,want='practice',over=true;// over: there is no session to go back to
 const MODE_HINT={practice:()=>raceLaps+' laps against the clock. Your best lap comes back as a ghost.',race:()=>raceLaps+' laps against five AI drivers.'};
 const CLS_HINT={adult:'20 hp, 35 mph. The standard rental kart.',super:'Grip builds with speed. The fastest kart here.',junior:'Detuned motor, 20 mph governor.',drift:'Hard rear tyres that slide on the throttle.'};
 function setMode(m){want=m;press($('mPrac'),m==='practice');press($('mRace'),m==='race');$('raceOpts').hidden=$('oStand').hidden=$('oRev').hidden=m!=='race';$('oGhost').hidden=m!=='practice';$('modeHint').textContent=MODE_HINT[m]();if(!running||over)mode=m;driveUI()}
@@ -91,14 +91,27 @@ $('aiLvl').oninput=e=>{aiLevel=+e.target.value;$('aiName').textContent=AIN(aiLev
 
 // ---- Tracks page
 let tView=SEL.my?'mine':'real';
-function drawTracks(){const G=$('tGrid'),f=$('tFind').value.trim().toLowerCase();G.textContent='';for(const b of $('tFilter').children)press(b,b.dataset.f===tView);$('tFind').hidden=tView!=='real';
+function drawTracks(){const G=$('tGrid'),f=$('tFind').value.trim().toLowerCase();G.textContent='';for(const b of $('tFilter').children)press(b,b.dataset.f===tView);$('tFind').hidden=tView!=='real';$('tImport').hidden=tView==='real';
   const card=(name,sub,map,on,pick)=>{const b=document.createElement('button');b.type='button';b.className='tcard'+(on?' on':'');if(map){const s=mkSvg();outline(s,map.o,map.w);b.append(s)}const t=document.createElement('b');t.textContent=name;b.append(t);for(const x of sub)if(x[0]){const s=document.createElement('span');s.textContent=x[0];if(x[1])s.className='mine';b.append(s)}b.onclick=pick;G.append(b);return b};
-  if(tView!=='real'){drawMyTracks(card);return}
+  if(tView!=='real'){drawMyTracks();return}
   const L=CITIES.filter(t=>!f||(t.city+' '+t.st).toLowerCase().includes(f));$('tNote').textContent=f?(L.length?L.length+(L.length===1?' track':' tracks')+' found':'No track there. Try another city or a two-letter state, like CA.'):CITIES.length+' layouts traced from the real tracks. Tracks with no known lap record have an estimated size.';
   for(const t of L){const b=bestLap(t.id+(REV?'r':''),kclass);card(trackName(t),[[t.st+' · '+t.len+' m'+(t.theme==='outdoor'?' · outdoor':'')],[b?'Your best '+fmt(b):t.rec?'Real record '+fmt(t.rec):'',!!b]],t,!SEL.my&&t.id===SEL.id,()=>{if(!SEL.my&&t.id===SEL.id)go('drive');else loadTrack(t.id)})}}
 $('tFind').oninput=drawTracks;for(const b of $('tFilter').children)b.onclick=()=>{tView=b.dataset.f;drawTracks()};
-function drawMyTracks(card){const L=MINE.list();$('tNote').textContent=L.length?'Saved on this device.':'Nothing here yet.';
-  for(const r of L){const bad=TrackLib.check(r.T).length;let m=null;try{m=myOutline(r.T)}catch(e){}card(r.T.name,[[bad?'Not finished':m.len+' m']],m,SEL.key===r.k,()=>{if(bad)toast("This track isn't finished yet.");else if(SEL.key===r.k)go('drive');else loadTrack('my:'+r.k)})}}
+function drawMyTracks(){const L=MINE.list(),G=$('tGrid');$('tNote').textContent='Tracks you build, and tracks friends share with you. They are saved on this device.';
+  const n=document.createElement('button');n.type='button';n.className='tcard new';n.innerHTML='<b>Build a new track</b>';n.onclick=()=>{go('editor');ED.fresh()};G.append(n);
+  for(const r of L){const bad=TrackLib.check(r.T).length,id=TrackLib.idOf(r.T),best=bestLap(id+(REV?'r':''),kclass),on=SEL.key===r.k;let m=null;try{m=myOutline(r.T)}catch(e){}
+    const c=document.createElement('div'),b=document.createElement('button'),t=document.createElement('b'),a=document.createElement('div');c.className='tcard'+(on?' on':'');b.type='button';b.className='tmain';if(m){const s=mkSvg();outline(s,m.o,m.w);b.append(s)}t.textContent=r.T.name;b.append(t);
+    for(const [x,k] of [[bad?'Not finished yet':m.len+' m'+(r.T.theme==='outdoor'?' · outdoor':'')],[best?'Your best '+fmt(best):'',1]])if(x){const s=document.createElement('span');s.textContent=x;if(k)s.className='mine';b.append(s)}
+    b.onclick=()=>{if(bad){go('editor');ED.open(r)}else if(on)go('drive');else loadTrack('my:'+r.k)};a.className='tacts';
+    for(const [x,f] of [['Edit',()=>{go('editor');ED.open(r)}],['Share',()=>share(r.T)],['Delete',function(){if(this.dataset.sure){MINE.del(r.k);ED.forget(r.k);drawTracks();toast(r.T.name+' deleted.')}else{this.dataset.sure=1;this.textContent='Sure?';setTimeout(()=>{delete this.dataset.sure;this.textContent='Delete'},3000)}}]]){const q=document.createElement('button');q.type='button';q.textContent=x;q.setAttribute('aria-label',x+' '+r.T.name);q.onclick=f;a.append(q)}
+    c.append(b,a);G.append(c)}}
+$('tImport').onsubmit=e=>{e.preventDefault();try{const T=TrackLib.decode($('tCode').value);MINE.add(T);$('tCode').value='';drawTracks();toast(T.name+(TrackLib.check(T).length?' added. It isn\'t finished, so open it in the editor first.':' added.'))}catch(x){toast(x.message+'.')}};
+// ---- Sharing: a code holds the whole track, and the link opens the web version straight on it
+const WEB='https://4d1t-codezz.github.io/full-send-karting/';
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}}
+function share(T){const code=TrackLib.encode(T),link=WEB+'#t='+code;$('shTitle').textContent='Share '+TrackLib.clean(T).name;$('shNote').textContent='The link opens the track in a browser. The code can be pasted under Tracks, My tracks.';$('shCode').value=code;$('share').hidden=false;
+  $('shLink').onclick=async()=>toast(await copyText(link)?'Link copied.':'Copying is blocked here. Select the code and copy it.');$('shCopy').onclick=async()=>toast(await copyText(code)?'Code copied.':'Copying is blocked here. Select the code and copy it.');$('shLink').focus()}
+$('shClose').onclick=()=>{$('share').hidden=true};$('share').onclick=e=>{if(e.target===$('share'))$('share').hidden=true};
 
 // ---- Online page
 $('dName').value=NET.name;$('dName').oninput=e=>{NET.name=e.target.value.trim().slice(0,16);store.set('hks-name',NET.name)};
@@ -138,16 +151,19 @@ function startSession(){TUNE.mark();Object.assign(START,{held:false,goT:null,jum
   let coarse=false;try{coarse=matchMedia('(pointer:coarse)').matches}catch(e){}$('touch').hidden=!coarse;
   $('lights').hidden=!isRace()||FORM.on;$('lights').querySelectorAll('i').forEach(i=>i.className='');resize();AudioK.start();
   if(mode==='practice')flash('Out lap','Cross the line to start timing');unfocus()}
-$('go').onclick=()=>{mode=want;startSession()};
+$('go').onclick=()=>{if(TESTING){$('bMenu').textContent='Menu';$('toMenu').textContent='Menu';TESTING=false}mode=want;startSession()};
 function resume(){if(!running||over)return;if(garageDirty&&player){garageDirty=false;const m=kartMesh(COLORS[0],false,{liv:GARAGE});scene.remove(player.mesh);dropKart(player.mesh);player.mesh=m}setMenu('off');paused=false;drawVisor();unfocus()}
 $('bResume').onclick=resume;
 $('again').onclick=()=>{if(mode==='online'){go('online');setMenu('menu');showMyBest();return}startSession()};
-$('toMenu').onclick=()=>{running=false;paused=true;over=true;camInit=false;note('');flash('');$('visor').hidden=true;go(mode==='online'?'online':'drive');setMenu('menu');showMyBest()};
+$('toMenu').onclick=()=>{if(TESTING){leaveTest();return}running=false;paused=true;over=true;camInit=false;note('');flash('');$('visor').hidden=true;go(mode==='online'?'online':'drive');setMenu('menu');showMyBest()};
 function restart(){if(mode==='online')return;startSession();flash('Restart',HASPIT?'Back to the grid':'From the top')}
-function showMenu(){if(!running)return;paused=mode!=='online';$('visor').hidden=true;go('drive');setMenu('menu');showMyBest()}
+// a test drive from the track editor goes straight back there
+function leaveTest(){running=false;paused=true;over=true;camInit=false;note('');flash('');$('visor').hidden=true;go('editor');setMenu('menu')}
+function showMenu(){if(!running)return;if(TESTING){leaveTest();return}paused=mode!=='online';$('visor').hidden=true;go('drive');setMenu('menu');showMyBest()}
 function renderResults(){const st=standings();$('resBody').innerHTML=st.map((k,i)=>'<tr class="'+(k===player?'me':'')+'"><td>P'+(i+1)+'</td><td>'+esc(k.name)+'</td><td>'+(k.finished?fmt(k.finishT):'running')+'</td><td>best '+fmt(k.best)+'</td></tr>').join('')}
 function showResults(){paused=true;over=true;renderResults();$('again').textContent=mode==='online'?'Back to the room':'Race again';setMenu('results')}
 $('bCam').onclick=cycleCam;$('bReset').onclick=resetPlayer;$('bMute').onclick=toggleMute;$('bMenu').onclick=showMenu;
+TESTING=(()=>{try{const v=sessionStorage.getItem('fsk-drive');sessionStorage.removeItem('fsk-drive');return v==='1'&&!!SEL.my}catch(e){return false}})();if(TESTING){$('bMenu').textContent='Editor';$('toMenu').textContent='Back to the editor'}
 // Behind the menu, before a session: the camera glides round the empty track.
 const FLY={s:0,p:null,l:null};function flyover(dt){FLY.s=(FLY.s+dt*2.2)%LEN;const at=s=>{const i=sIdx(s%LEN);return V(tr.x[i],tr.y[i],hAt(i))},a=at(FLY.s),b=at(FLY.s+11);if(!FLY.p){FLY.p=a.clone();FLY.l=b.clone()}const e=dt?1-Math.exp(-dt*1.4):1;FLY.p.lerp(a,e);FLY.l.lerp(b,e);
   camera.fov=58;camera.position.set(FLY.p.x,FLY.p.y+2.05,FLY.p.z);camera.lookAt(FLY.l.x,FLY.l.y+.5,FLY.l.z);camera.updateProjectionMatrix()}
