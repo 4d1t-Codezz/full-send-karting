@@ -46,19 +46,28 @@ This is the same game under a new name. The app updates itself as before and kee
 
 ## Controls
 
+New to it? The game offers a short driving walkthrough on your first visit, and you can take it again from the **Drive** or **Settings** page.
+
+Every key below except Esc and F11 can be changed under **Settings → Controls**.
+
 | Action | Keys |
 | --- | --- |
 | Throttle / brake (hold brake at a stop to reverse) | W / S or ↑ / ↓ (Space also brakes) |
 | Steer | A / D or ← / → |
 | Look left / right | Q / E |
-| Camera (helmet, chase, trackside, broadcast) | C |
+| Change camera (helmet, chase, trackside, broadcast) | C |
+| Steady camera on/off | B |
 | Restart from the grid | T |
 | Marshal reset | R |
 | Sound on/off | M |
 | Pause / resume | Esc |
 | Fullscreen | F11 (Windows) · Ctrl+Cmd+F (Mac) |
 
-A gamepad works too: right trigger throttle, left trigger brake, left stick steer.
+**Steady camera** stops the shaking, bouncing and tilting in the helmet view. Turn it on if the ride makes you feel sick. It doesn't change how the kart drives.
+
+**Gamepad:** right trigger throttle, left trigger brake, left stick steer, shoulder buttons look left and right, Y (top) camera, X (left) reset, Start pause.
+
+**Phone:** on-screen buttons appear by themselves.
 
 ## Tracks
 
