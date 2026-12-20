@@ -58,13 +58,98 @@ addEventListener('pointerdown',e=>{if(CAP.a&&!(e.target.closest&&e.target.closes
 $('keyDel').onclick=()=>{if(CAP.a){const a=CAP.a,i=CAP.i;CAP.a=null;BIND.drop(a,i)}};
 $('keyStd').onclick=()=>{CAP.a=null;BIND.standard();toast('All keys are back to standard.')};
 
-// ---- Gamepad buttons (the sticks and triggers are read with the rest of the driving input)
-const PAD={was:[],used:false,look:0,poll(){let gp=null;try{gp=navigator.getGamepads?[...navigator.getGamepads()].find(g=>g&&g.connected):null}catch(e){}
-  if(!gp){this.was=[];this.look=0;this.used=false;return}const b=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed),hit=i=>{const n=b(i),h=n&&this.was[i]===false;this.was[i]=n;return h};
-  if(gp.buttons.some(x=>x.pressed||x.value>.3)||Math.abs(gp.axes[0]||0)>.4)this.used=true;this.look=(b(4)?1:0)-(b(5)?1:0);
-  const y=hit(3),x=hit(2),st=hit(9),a=hit(0);if(st){if($('menu').hidden)showMenu();else if(running&&!over&&$('hello').hidden)resume()}
-  if(!running||paused||!$('menu').hidden)return;if(y)cycleCam();if(x)resetPlayer();if(a&&TOUR.on)TOUR.next()}};
+// Keep controller focus inside the current dialog or menu page.
+function padFocus(el){
+  el.focus({preventScroll:true});
+  el.scrollIntoView({block:'center',inline:'nearest'});
+  el.classList.add('padFocus');
+  el.addEventListener('blur',()=>el.classList.remove('padFocus'),{once:true});
+}
+function padMenu(dir,accept,back,start,tab){
+  const root=['share','hello','results','mainCard'].map($).find(el=>!el.hidden);
+  if(!root)return;
+  if(CAP.a){capEnd();return}
+  if(back){
+    if(root===$('share'))$('shClose').click();
+    else if(root===$('hello'))TOUR.skip();
+    else if(root===$('results'))$('toMenu').click();
+    else if(page!=='drive'){go('drive');padFocus($('bResume').hidden?$('go'):$('bResume'))}
+    else resume();
+    return;
+  }
+  if(root===$('mainCard')){
+    if(start&&running&&!over){resume();return}
+    if(tab){
+      const tabs=[...$('tabs').children];
+      const i=tabs.findIndex(b=>b.dataset.go===page);
+      const next=tabs[(i+tab+tabs.length)%tabs.length];
+      next.click();padFocus(next);return;
+    }
+  }
+  const items=[...root.querySelectorAll('button:enabled,input[type=range]:enabled')]
+    .filter(el=>el.getClientRects().length);
+  if(!items.length)return;
+  const current=items.includes(document.activeElement)?document.activeElement:
+    items.find(el=>['bResume','go','helloGo','again','shClose'].includes(el.id))||
+    items.find(el=>el.closest('.page'))||items[0];
+  if(accept||start){
+    padFocus(current);
+    current.click();
+    return;
+  }
+  const horizontal=Math.abs(dir)===1;
+  if(horizontal&&current.type==='range'){
+    dir>0?current.stepUp():current.stepDown();
+    current.dispatchEvent(new Event('input',{bubbles:true}));
+    current.dispatchEvent(new Event('change',{bubbles:true}));
+    return;
+  }
+  // Prefer controls in the same row or column, including offscreen rows.
+  const r=current.getBoundingClientRect();
+  let best=current,score=Infinity;
+  for(const el of items){
+    const t=el.getBoundingClientRect();
+    const dx=(t.left+t.right-r.left-r.right)/2,dy=(t.top+t.bottom-r.top-r.bottom)/2;
+    const along=(horizontal?dx:dy)*Math.sign(dir);
+    if(along<2)continue;
+    const across=Math.abs(horizontal?dy:dx);
+    const gap=Math.max(0,horizontal?Math.max(t.top-r.bottom,r.top-t.bottom):Math.max(t.left-r.right,r.left-t.right));
+    const cost=along+across*.35+gap*3;
+    if(cost<score){best=el;score=cost}
+  }
+  padFocus(best);
+}
 
+const PAD={was:[],used:false,look:0,dir:0,repeat:0,gp:null,poll(){
+  let gp=null;
+  try{gp=navigator.getGamepads&&Array.from(navigator.getGamepads()).find(g=>g&&g.connected)}catch(e){}
+  if(!gp||!this.gp||gp.index!==this.gp.index){
+    this.was=[];this.look=0;this.used=false;this.dir=0;
+  }
+  this.gp=gp;
+  if(!gp)return;
+  const b=i=>!!gp.buttons[i]?.pressed;
+  const hit=i=>{const n=b(i),h=n&&this.was[i]===false;this.was[i]=n;return h};
+  const a=hit(0),back=hit(1),x=hit(2),y=hit(3),lb=hit(4),rb=hit(5),start=hit(9);
+  const sx=gp.axes[0]||0,sy=gp.axes[1]||0;
+  if(gp.buttons.some(x=>x.pressed||x.value>.3)||Math.abs(sx)>.4)this.used=true;
+  this.look=(b(4)?1:0)-(b(5)?1:0);
+  if(!$('menu').hidden){
+    const dir=b(12)?-2:b(13)?2:b(14)?-1:b(15)?1:
+      Math.max(Math.abs(sx),Math.abs(sy))<.55?0:Math.abs(sx)>Math.abs(sy)?Math.sign(sx):2*Math.sign(sy);
+    const now=performance.now(),move=dir&&(dir!==this.dir||now>=this.repeat);
+    if(move)this.repeat=now+(dir===this.dir?120:380);
+    this.dir=dir;
+    if(move||a||back||start||lb||rb)padMenu(dir,a,back,start,Number(rb)-Number(lb));
+    return;
+  }
+  this.dir=0;
+  if(start){showMenu();return}
+  if(!running||paused)return;
+  if(y)cycleCam();
+  if(x)resetPlayer();
+  if(a&&TOUR.on)TOUR.next();
+}};
 // ---- Walkthrough: a practice session with one thing to try at a time. It's offered once, and always there on the Drive page.
 const TOUR=(()=>{const T={on:false,i:0,ok:0,m:{}};
   const pad=()=>PAD.used,touchy=()=>!$('touch').hidden&&!pad();

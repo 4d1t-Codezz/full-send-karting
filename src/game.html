@@ -148,6 +148,7 @@ kbd{font:600 12px var(--mono);background:#1b232b;border:1px solid #33404b;border
 .tc.down{background:rgba(25,195,255,.35)}
 @media (max-height:460px){#tools{top:calc(90px + env(safe-area-inset-top,0px));gap:4px}#tools .tbtn{padding:5px 9px}}
 @media (max-width:640px){#ivl{top:calc(118px + env(safe-area-inset-top,0px));font-size:11px}#ivl div{padding:4px 6px;gap:4px}#ivl div span{display:none}#secPop{top:calc(160px + env(safe-area-inset-top,0px));font-size:13px}#note{top:calc(310px + env(safe-area-inset-top,0px));font-size:14px}#tower{display:none}#tour{left:12px;right:126px;width:auto;min-width:0;transform:none;top:calc(96px + env(safe-area-inset-top,0px));padding:11px 13px}.touring #map{visibility:hidden}.touring #timing .row,.touring #sectors{display:none}#tools .tbtn{font-size:12px;letter-spacing:.06em}#map{width:110px;height:146px;bottom:auto;top:calc(150px + env(safe-area-inset-top,0px))}#cur{font-size:26px}#timing{min-width:150px;padding:8px 10px}#spd{font-size:40px}#msg{font-size:40px}#dash{bottom:calc(104px + env(safe-area-inset-bottom,0px))}}
+#menu .padFocus:focus{outline:3px solid white;outline-offset:1px;box-shadow:0 0 0 5px #063450}
 </style>
 
 <canvas id="view"></canvas>
@@ -340,7 +341,7 @@ kbd{font:600 12px var(--mono);background:#1b232b;border:1px solid #33404b;border
           <div class="btns keyBtns"><button class="btn" type="button" id="keyDel" hidden>Remove this key</button><button class="btn" type="button" id="keyStd" hidden>Back to standard keys</button></div>
           <table class="tbl keys fixed"><tbody>
             <tr><td>Pause and resume</td><td><kbd>Esc</kbd></td></tr>
-            <tr><td>Gamepad</td><td>Right trigger throttle, left trigger brake, left stick steer, shoulder buttons look. Y camera, X reset, Start pause</td></tr>
+            <tr><td>Gamepad</td><td>D-pad or left stick to navigate, A to select, B to go back, shoulders to switch tabs. Right trigger throttle, left trigger brake, left stick steer, shoulder buttons look. Y camera, X reset, Start pause</td></tr>
             <tr><td>Phone and tablet</td><td>On-screen pedals and steering</td></tr></tbody></table>
           <button class="btn eWide" type="button" id="sTour">Take the driving walkthrough</button>
         </div>
@@ -1306,7 +1307,7 @@ for(const [id,key] of [['tL','l'],['tR','r'],['tB','b'],['tG','g']]){const el=$(
   el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off)}
 let kThr=0,kBrk=0,kSteer=0,kBrkT=0,kBrkHold=0;
 function readInput(dt){const k=player;if(window.__autoP){C.driveAI(k,window.__autoP,tr,window.__autoP.line||line,window.__autoP.prof||PROF[kclass],karts,dt);if(window.__autoP.flat){k.throttle=1;k.brake=0}if(window.__autoP.forceBrake){k.throttle=0;k.brake=1}if(window.__autoP.noBrake){k.brake=0;if(k.throttle<.05)k.throttle=0}return}let thr=0,brk=0,steer=0,analog=false;
-  let gp=null;try{gp=navigator.getGamepads?[...navigator.getGamepads()].find(g=>g&&g.connected):null}catch(e){}
+  const gp=PAD.gp;
   if(gp){const rt=gp.buttons[7]?gp.buttons[7].value:0,lt=gp.buttons[6]?gp.buttons[6].value:0,sx=gp.axes[0]||0;
     if(rt>.02||lt>.02||Math.abs(sx)>.08){analog=true;thr=rt;brk=lt;const d=Math.abs(sx)<.06?0:sx;steer=-Math.sign(d)*Math.pow(Math.abs(d),1.4)*(1-0.5*Math.min(1,Math.abs(k.vx)/16))}}
   if(!analog){const up=BIND.held('up')||touch.g,dn=BIND.held('dn')||touch.b,lf=BIND.held('lf')||touch.l,rt=BIND.held('rt')||touch.r;

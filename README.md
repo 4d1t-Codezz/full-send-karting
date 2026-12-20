@@ -65,7 +65,7 @@ Every key below except Esc and F11 can be changed under **Settings → Controls*
 
 **Steady camera** stops the shaking, bouncing and tilting in the helmet view. Turn it on if the ride makes you feel sick. It doesn't change how the kart drives.
 
-**Gamepad:** right trigger throttle, left trigger brake, left stick steer, shoulder buttons look left and right, Y (top) camera, X (left) reset, Start pause.
+**Gamepad:** navigate menus with the D-pad or left stick, A to select, B to go back and shoulder buttons to switch tabs. On track, right trigger throttle, left trigger brake, left stick steer, shoulder buttons look left and right, Y (top) camera, X (left) reset, Start pause.
 
 **Phone:** on-screen buttons appear by themselves.
 
