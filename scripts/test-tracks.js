@@ -1,10 +1,11 @@
-// Laps every city track with the AI (all four karts, both directions) and fails if one gets stuck.
+// Laps every city track with the AI (every kart, both directions) and fails if one gets stuck. Where the real venue's own
+// kart is in the game ("kart" in tracks.json), its best lap must also come out within 2% of the real lap record.
 // Usage: npm run test:tracks            all tracks
 //        npm run test:tracks -- austin  only ids containing "austin"
 const { Worker, isMainThread, parentPort } = require('worker_threads'), fs = require('fs'), path = require('path'), os = require('os');
 // Longest a kart may sit still before it counts as stuck. The drift kart spins and rests against the barrier for a few
 // seconds before driving off, at Houston too (3.0-3.4 s there), so it gets longer; its longest stop is always printed.
-const LIMIT = { adult: 3, super: 3, junior: 3, drift: 6 };
+const LIMIT = { adult: 3, super: 3, junior: 3, petrol: 3, drift: 6 };
 const src = path.join(__dirname, '..', 'src'); require(path.join(src, 'core.js')); const C = globalThis.KartCore;
 function load(id) { const w = {}; new Function('window', fs.readFileSync(path.join(src, 'tracks', id + '.js'), 'utf8'))(w); const t = w.HKS_TRACKS[id], m = (a) => a.map((v) => v / 100); return { x: m(t.x), z: m(t.z), w: m(t.w) }; }
 function lap(T, cls) {
@@ -22,12 +23,13 @@ function lap(T, cls) {
 }
 if (!isMainThread) parentPort.on('message', (id) => {
   const T = load(id), R = { x: [...T.x].reverse(), z: [...T.z].reverse(), w: [...T.w].reverse() }, r = {};
-  for (const c of ['adult', 'super', 'junior', 'drift']) { r[c] = lap(T, c); r[c + ' rev'] = lap(R, c); }
+  for (const c of ['adult', 'super', 'junior', 'petrol', 'drift']) { r[c] = lap(T, c); r[c + ' rev'] = lap(R, c); }
   parentPort.postMessage({ id, r });
 }); else {
   const idx = JSON.parse(fs.readFileSync(path.join(src, 'tracks.json'))), want = process.argv[2] || '', jobs = idx.map((t) => t.id).filter((id) => id !== 'houston-v24' && id.includes(want)), total = jobs.length; let bad = 0, done = 0;
   for (let n = 0; n < Math.min(os.cpus().length, +process.env.THREADS || 4, total); n++) { const w = new Worker(__filename); const next = () => { const id = jobs.shift(); if (id) w.postMessage(id); else w.terminate(); };
-    w.on('message', ({ id, r }) => { const t = idx.find((q) => q.id === id), f = Object.entries(r).filter(([, v]) => !v.ok).map(([k]) => k); if (f.length) bad++;
-      console.log((f.length ? 'FAIL ' : 'ok   ') + id.padEnd(24), `adult ${r.adult.best.toFixed(2)}` + (t.rec ? ` (real record ${t.rec})` : ''), `super ${r.super.best.toFixed(2)} junior ${r.junior.best.toFixed(2)} drift ${r.drift.best.toFixed(2)} (longest stop ${Math.max(r.drift.stuck, r['drift rev'].stuck).toFixed(1)} s)`, f.join(', '));
+    w.on('message', ({ id, r }) => { const t = idx.find((q) => q.id === id), f = Object.entries(r).filter(([, v]) => !v.ok).map(([k]) => k);
+      if (t.kart && !(Math.abs(r[t.kart].best / t.rec - 1) < 0.02)) f.push(`${t.kart} lap is not the real one`); if (f.length) bad++;
+      console.log((f.length ? 'FAIL ' : 'ok   ') + id.padEnd(24), `adult ${r.adult.best.toFixed(2)}` + (t.rec ? ` (real record ${t.rec})` : ''), `super ${r.super.best.toFixed(2)} junior ${r.junior.best.toFixed(2)} petrol ${r.petrol.best.toFixed(2)} drift ${r.drift.best.toFixed(2)} (longest stop ${Math.max(r.drift.stuck, r['drift rev'].stuck).toFixed(1)} s)`, f.join(', '));
       if (++done === total) { console.log(`${total - bad} of ${total} tracks OK`); process.exitCode = bad ? 1 : 0; } next(); }); w.on('error', (e) => { console.error(e); process.exit(1); }); next(); }
 }

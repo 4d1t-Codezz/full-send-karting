@@ -15,6 +15,10 @@
       washOver: 1.12, washGrip: 0.2, washDrag: 0.05, biteKick: 0.9, usScrub: 0.03, powerSlide: 0.2, slideScrub: 1.2, slideAngle: 0.3 },
     junior: { name: 'Junior', mass: 190, Iz: 40, L: 1.0, power: 4500, fMax: 720, vMax: 8.94, regen: 200,
       brakeMax: 2200, vRev: 4, revForce: 1300, grip: 2.1, yawResp: 11.5, latGrip: 20, steerMax: 0.62, steerFade: 1000, cda: 0.5, crr: 0.018 },
+    // Petrol rental kart: a 9 hp 270 cc four-stroke (19 Nm, governed) on one gear and a clutch, with brakes on the rear
+    // axle only. Nobody publishes the grip, so it's set to make the best lap match the real record (npm run test:tracks).
+    petrol: { name: 'Petrol', mass: 242, Iz: 52, L: 1.05, power: 6300, fMax: 400, vMax: 19.5, regen: 130,
+      brakeMax: 1900, vRev: 3, revForce: 500, grip: 1.55, yawResp: 11.5, latGrip: 20, steerMax: 0.62, steerFade: 1000, cda: 0.7, crr: 0.018 },
   };
   const wrap = (i, n) => ((i % n) + n) % n;
   // Speed-dependent grip (kp.grip -> kp.gripHi) for the Super kart and the racing-line reference kart; others have constant grip.

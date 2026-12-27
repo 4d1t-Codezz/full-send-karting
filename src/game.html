@@ -221,7 +221,7 @@ kbd{font:600 12px var(--mono);background:#1b232b;border:1px solid #33404b;border
         <button type="button" id="mRace" aria-pressed="false">Race</button>
       </div><p class="hint" id="modeHint"></p></div>
       <div class="grp"><div class="lbl">Kart</div><div class="seg" id="clsSeg">
-        <button type="button" id="kAdult" data-cls="adult">Adult</button><button type="button" id="kSuper" data-cls="super">Super</button><button type="button" id="kJunior" data-cls="junior">Junior</button><button type="button" id="kDrift" data-cls="drift">Drift</button>
+        <button type="button" id="kAdult" data-cls="adult">Adult</button><button type="button" id="kSuper" data-cls="super">Super</button><button type="button" id="kPetrol" data-cls="petrol">Petrol</button><button type="button" id="kJunior" data-cls="junior">Junior</button><button type="button" id="kDrift" data-cls="drift">Drift</button>
       </div><p class="hint" id="clsHint"></p></div>
       <div class="grp" id="raceOpts" hidden>
         <div class="lbl">AI drivers · <span id="aiName" style="color:var(--ink)">Club racer</span></div>
@@ -309,7 +309,7 @@ kbd{font:600 12px var(--mono);background:#1b232b;border:1px solid #33404b;border
     </section>
 
     <section class="page wide" data-page="times" hidden>
-      <div class="phead"><h2>Lap times</h2><div class="seg" id="lbSeg"><button type="button" data-cls="adult">Adult</button><button type="button" data-cls="super">Super</button><button type="button" data-cls="junior">Junior</button><button type="button" data-cls="drift">Drift</button></div></div>
+      <div class="phead"><h2>Lap times</h2><div class="seg" id="lbSeg"><button type="button" data-cls="adult">Adult</button><button type="button" data-cls="super">Super</button><button type="button" data-cls="petrol">Petrol</button><button type="button" data-cls="junior">Junior</button><button type="button" data-cls="drift">Drift</button></div></div>
       <div class="cols">
         <div class="pane box" id="lbBox"><div class="lbl">World leaderboard · <span id="lbClass" style="color:var(--ink)">Adult</span></div><table id="lbTable"><tbody id="lbBody"></tbody></table><p class="hint" id="lbNote"></p></div>
         <div class="pane box"><div class="lbl">Your best laps, every track</div><table class="tbl"><tbody id="mineBody"></tbody></table><p class="hint" id="mineNote"></p></div>
@@ -431,7 +431,7 @@ const HASPIT=HOU;// only Houston's pit lane is mapped; everywhere else sessions 
 const ACEDATA=/*ACE*/,AILINE={};function legendLine(cls,lvl){const e=C.clamp((lvl-1)/.2,0,1),kp=C.KARTS[cls];if(e<=0||kp.drift)return null;
   if(!AILINE[cls]){const D=HOU&&ACEDATA[cls+(REV?'r':'')];AILINE[cls]=D?C.aceRef(D.x,D.y,kp,{v:D.v,g:D.g}):C.aceLine(tr,kp)}
   const A=AILINE[cls];return{line:A.L,prof:A,ace:A,pace:.925+.075*e}}
-const PROF={adult:C.speedProfile(line.x,line.y,C.KARTS.adult),junior:C.speedProfile(line.x,line.y,C.KARTS.junior),drift:C.speedProfile(line.x,line.y,C.KARTS.drift),super:C.speedProfile(line.x,line.y,C.KARTS.super)};
+const PROF={adult:C.speedProfile(line.x,line.y,C.KARTS.adult),junior:C.speedProfile(line.x,line.y,C.KARTS.junior),drift:C.speedProfile(line.x,line.y,C.KARTS.drift),super:C.speedProfile(line.x,line.y,C.KARTS.super),petrol:C.speedProfile(line.x,line.y,C.KARTS.petrol)};
 const $=id=>document.getElementById(id);
 const store=SAVE;
 const fmt=t=>{if(t==null||!isFinite(t))return'–';const m=Math.floor(t/60),s=t-m*60;return(m?m+':'+(s<10?'0':''):'')+s.toFixed(3)};
@@ -478,8 +478,8 @@ const ENVS={};
  const bm=new THREE.MeshBasicMaterial({color:new THREE.Color(.25,1.4,3.6)});for(const s of[-1,1])for(const r of[0,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(130,.5),bm);if(r){p.position.set(s*64.5,1.5,0);p.rotation.y=-s*Math.PI/2}else{p.position.set(0,1.5,s*64.5);p.rotation.y=s>0?Math.PI:0}es.add(p)}
  const fl=new THREE.Mesh(new THREE.PlaneGeometry(130,130),new THREE.MeshBasicMaterial({color:0x34373c}));fl.rotation.x=-Math.PI/2;fl.position.y=-2.9;es.add(fl);
  const pm=new THREE.PMREMGenerator(renderer);ENVS.day=ENVS.hall=pm.fromScene(es,0.035).texture;lm.color.setRGB(.12,.12,.11);bm.color.setRGB(.9,.5,3.6);ENVS.night=pm.fromScene(es,0.035).texture;if(OUT&&PIC.env){const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');g.drawImage(PIC.env,0,0,512,256);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(0,0,512,256);const t=new THREE.Texture(c);t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;ENVS.day=pm.fromEquirectangular(t).texture}scene.environment=ENVS.day;pm.dispose()}
-const DAY=OUT?{hemi:.35,sun:2.6,exp:.86}:{hemi:.22,sun:1.1,exp:.82};
-const HEMI=OUT?new THREE.HemisphereLight(0xbfd8ff,0x4b5a34,DAY.hemi):new THREE.HemisphereLight(0xcfd8e6,0x121417,0.22);scene.add(HEMI);
+const DAY=OUT?{hemi:.35,sun:2.6,exp:.86}:SEL.venue?{hemi:.5,sun:1.1,exp:.8}:{hemi:.22,sun:1.1,exp:.82};
+const HEMI=OUT?new THREE.HemisphereLight(0xbfd8ff,0x4b5a34,DAY.hemi):new THREE.HemisphereLight(0xcfd8e6,SEL.venue?0x5a554c:0x121417,DAY.hemi);scene.add(HEMI);
 const SUNR=HOU?64:Math.max(EXT.b-EXT.a,EXT.d-EXT.c)/2+14;// half-size of the area that gets shadows
 const sun=new THREE.DirectionalLight(OUT?0xffefd2:0xfff3e6,DAY.sun); if(OUT)sun.position.set(cx+.718*150,96,-cy+.522*150);else sun.position.set(cx+10,46+TOP,-cy+14); sun.target.position.set(cx,0,-cy);
 sun.castShadow=true; sun.shadow.mapSize.set(GFX.ultra&&APP?4096:2048,GFX.ultra&&APP?4096:2048); {const sc=sun.shadow.camera; sc.left=-SUNR;sc.right=SUNR;sc.top=SUNR;sc.bottom=-SUNR;sc.near=10;sc.far=OUT?400:110+TOP;}
@@ -524,7 +524,7 @@ const BUMPS=!HOU?[]:(()=>{const P=PROF.adult,mins=[];for(let i=0;i<N;i++){const 
   const apexes=[];for(const i of mins)if(!apexes.length||line.s[i]-line.s[apexes[apexes.length-1]]>15)apexes.push(i);
   return apexes.slice(-2).map(i=>{let j=i,acc=0;while(acc<9){j=C.wrap(j-1,N);acc+=line.s[j+1]-line.s[j]}return{x:line.x[j],y:line.y[j],r:13}})})();
 
-const HALL={W:EXT.b-EXT.a+34,D:EXT.d-EXT.c+34,HT:10+(TOP>.5?TOP+1:0)};HALL.LY=HALL.HT-2.3;const LIGHTS=[];if(!OUT){const nx=Math.ceil(HALL.W/7),nz=Math.ceil(HALL.D/9);for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)LIGHTS.push([cx-HALL.W/2+3.5+i*7,-cy-HALL.D/2+4.5+j*9]);SHINE.grid.value.set(cx-HALL.W/2+3.5,-cy-HALL.D/2+4.5,nx-1,nz-1);SHINE.lamp.value.x=HALL.LY}
+const HALL=SEL.venue?{W:EXT.b-EXT.a+22,D:EXT.d-EXT.c+24,HT:7.6}:{W:EXT.b-EXT.a+34,D:EXT.d-EXT.c+34,HT:10+(TOP>.5?TOP+1:0)};HALL.LY=HALL.HT-2.3;const LIGHTS=[];if(!OUT){const nx=Math.ceil(HALL.W/7),nz=Math.ceil(HALL.D/9);for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)LIGHTS.push([cx-HALL.W/2+3.5+i*7,-cy-HALL.D/2+4.5+j*9]);SHINE.grid.value.set(cx-HALL.W/2+3.5,-cy-HALL.D/2+4.5,nx-1,nz-1);SHINE.lamp.value.x=HALL.LY}
 const POOL=(()=>{const g=1,x0=FLOOR.x0-2,z0=FLOOR.z0-2,nx=Math.ceil(FLOOR.w*FLOOR.res/g)+5,nz=Math.ceil(FLOOR.h*FLOOR.res/g)+5,A=new Float32Array(nx*nz);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*g,z=z0+j*g;let s=0;for(const [lx,lz] of LIGHTS){const d2=(x-lx)**2+(z-lz)**2;if(d2<120)s+=Math.exp(-d2/(2*3.4*3.4))}A[j*nx+i]=Math.min(1.2,s)}
   if(OUT)return()=>1;return(x,z)=>{let fx=(x-x0)/g,fz=(z-z0)/g;fx=Math.max(0,Math.min(nx-1.001,fx));fz=Math.max(0,Math.min(nz-1.001,fz));const i=fx|0,j=fz|0,u=fx-i,v=fz-j,o=j*nx+i;return .76+.34*((A[o]*(1-u)+A[o+1]*u)*(1-v)+(A[o+nx]*(1-u)+A[o+nx+1]*u)*v)}})();
 // ---- Spare-kart stalls behind the pit wall: blue paint, white diagonal dividers, karts parked herringbone (x, z in metres)
@@ -543,6 +543,7 @@ const SKY=!OUT?null:(()=>{const pt=(img,rep)=>{const t=new THREE.Texture(img);t.
 // brightness of the asphalt photo around its average, sampled by position
 const ASPH=!OUT||!PIC.asphalt?null:(()=>{const n=512,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.drawImage(PIC.asphalt,0,0,n,n);const d=g.getImageData(0,0,n,n).data,a=new Float32Array(n*n);let m=0;for(let i=0;i<n*n;i++)m+=a[i]=d[i*4]+d[i*4+1]+d[i*4+2];m/=n*n;for(let i=0;i<n*n;i++)a[i]/=m;
   return(x,z)=>a[((Math.floor(z*170)%n+n)%n)*n+((Math.floor(x*170)%n+n)%n)]})();
+/*VENUE*/
 // ---- Track surface: sealed concrete, darker rubbered racing line, skid streaks in braking zones, saw-cut joints.
 // Outdoors it's asphalt, see-through off the track so the grass shows.
 {const R2=2,W=FLOOR.w*R2,H=FLOOR.h*R2,res=FLOOR.res/R2,D=FIELD.d,FW=FLOOR.w,FH=FLOOR.h;
@@ -561,8 +562,9 @@ const ASPH=!OUT||!PIC.asphalt?null:(()=>{const n=512,c=document.createElement('c
    if(FIELD.pit[bi])v=v*.7+.02;
    if(FIELD.run[bi]){v=v*.82+.06;const bx=bi%FW,bz=(bi/FW)|0;let edge=false;for(const [ox,oz] of [[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2]]){const q=(bz+oz)*FW+bx+ox;if(FIELD.road[q]&&!FIELD.run[q]){edge=true;break}}if(edge)v=.86}
    let or=(.075+.03*m)*pl,og=(.08+.03*m)*pl,ob=(.09+.03*m)*pl;if(blue){or=.04;og=.26;ob=.48}
-   dd[o]=255*(or+(v-or)*w);dd[o+1]=255*(og+(v*1.0-og)*w);dd[o+2]=255*(ob+(v*1.035-ob)*w);dd[o+3]=255;if(OUT){dd[o]=v*255;dd[o+1]=v*255;dd[o+2]=v*262;dd[o+3]=255*w}}
- for(let i=0;i<FW*FH;i++){const o=i*4;if(FIELD.blue[i]&&!FIELD.road[i]){em.data[o]=10;em.data[o+1]=120;em.data[o+2]=230}em.data[o+3]=255}
+   if(VENUE){const k=VENUE.shade(x,z);v*=1.12-.42*k;or=og=ob=v*.8;if(blue){or=.1+fine;og=.27+.05*m+fine;og*=pl;ob=.11+fine}}
+   dd[o]=255*(or+(v-or)*w);dd[o+1]=255*(og+(v*1.0-og)*w);dd[o+2]=255*(ob+(v*(VENUE?.93:1.035)-ob)*w);dd[o+3]=255;if(OUT){dd[o]=v*255;dd[o+1]=v*255;dd[o+2]=v*262;dd[o+3]=255*w}}
+ for(let i=0;i<FW*FH;i++){const o=i*4;if(!VENUE&&FIELD.blue[i]&&!FIELD.road[i]){em.data[o]=10;em.data[o+1]=120;em.data[o+2]=230}em.data[o+3]=255}
  g.putImageData(im,0,0);ge.putImageData(em,0,0);
  if(!tr.h){const toPx=(x,y)=>[((x-FLOOR.x0)/FLOOR.res)*R2,((-y-FLOOR.z0)/FLOOR.res)*R2],sc=R2/FLOOR.res,P=PROF.adult,gm=C.KARTS.adult.grip*9.81;
  g.lineCap='round';g.lineJoin='round';
@@ -650,7 +652,7 @@ const LEDS={p:[],a:[],g:[],ga:[],gd:[],acc:0};
  const stx=new THREE.CanvasTexture(sc);stx.encoding=THREE.sRGBEncoding;stx.anisotropy=MAXANI;
  const pos=[],col=[],uvs=[],lp=[],pins=[];const red=new THREE.Color(0xb3121b),wht=new THREE.Color(0xd4d7da);let bi=0;
  const A1={pos,col,uvs};let cur=A1;const push=(p,c,u,v)=>{cur.pos.push(p[0],p[1],p[2]);cur.col.push(c.r,c.g,c.b);cur.uvs.push(u,v)};
- for(const flat of HOU?FLOOR.walls:TrackLib.walls(tr)){const P=[];if(HOU)for(let i=0;i<flat.length;i+=2)P.push([flat[i],-flat[i+1]]);
+ for(const flat of HOU?FLOOR.walls:VENUE?[]:TrackLib.walls(tr)){const P=[];if(HOU)for(let i=0;i<flat.length;i+=2)P.push([flat[i],-flat[i+1]]);
    // 0.4 m segments snapped onto the exact wall line the physics uses (so tight apexes don't show straight chords cutting off the curve)
    const Q=HOU?[]:flat.q;if(HOU)for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.4));for(let j=0;j<n;j++)Q.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n])}if(HOU)Q.push(P[P.length-1].slice());
    if(HOU)for(const q of Q)for(let it=0;it<4;it++){const d=C.sdf(tr.cfield,q[0],q[1]),gx=(C.sdf(tr.cfield,q[0]+.05,q[1])-C.sdf(tr.cfield,q[0]-.05,q[1]))/.1,gy=(C.sdf(tr.cfield,q[0],q[1]+.05)-C.sdf(tr.cfield,q[0],q[1]-.05))/.1,g2=gx*gx+gy*gy;if(g2<1e-4)break;q[0]-=gx*d/g2;q[1]-=gy*d/g2}
@@ -712,7 +714,8 @@ const PIT=!HASPIT?{boxes:[],isPit:()=>false,entryS:NaN,nb:0,claim:()=>0,blocked:
 const SLOTMARK=(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.25),new THREE.MeshBasicMaterial({color:new THREE.Color(.3,1.6,3),transparent:true,opacity:.55,depthWrite:false}));m.rotation.x=-Math.PI/2;m.visible=false;m.renderOrder=2;scene.add(m);return m})();
 // ---- The hall: corrugated steel walls over a black wainscot, H-section columns with hazard padding, Warren roof trusses,
 // spiral ducts, high-bay LED panels, a raised viewing deck with glass balustrade, timing screen, parked rental karts.
-if(!OUT){const W=HALL.W,D=HALL.D,HT=HALL.HT,x0=cx-W/2,z0=-cy-D/2;
+if(VENUE)VENUE.build();
+else if(!OUT){const W=HALL.W,D=HALL.D,HT=HALL.HT,x0=cx-W/2,z0=-cy-D/2;
  const cc=document.createElement('canvas');cc.width=256;cc.height=512;const cg=cc.getContext('2d');for(let x=0;x<256;x++){const s=.5+.5*Math.sin(x/256*Math.PI*2*4);const v=34+s*26;cg.fillStyle='rgb('+v+','+(v+3)+','+(v+7)+')';cg.fillRect(x,0,1,512)}
  for(let i=0;i<600;i++){cg.fillStyle='rgba(0,0,0,'+(Math.random()*.08).toFixed(3)+')';cg.fillRect(Math.random()*256,Math.random()*512,1,4+Math.random()*30)}
  const ctex=new THREE.CanvasTexture(cc);ctex.wrapS=ctex.wrapT=THREE.RepeatWrapping;ctex.encoding=THREE.sRGBEncoding;
@@ -798,7 +801,7 @@ function crowd(STANDS,into,full){const W=HALL.W,D=HALL.D,x0=cx-W/2,z0=-cy-D/2,rn
  for(const k of Object.keys(parts)){const A=parts[k];if(!A.length)continue;const im=new THREE.InstancedMesh(k==='head'?sph:box,mats[k],A.length);
    A.forEach(([x,y,z,ang,sx,sy,sz],i)=>{Q.setFromAxisAngle(UP,ang);M.compose(P.set(x,y,z),Q,S.set(sx,sy,sz));im.setMatrixAt(i,M);if(col[k])im.setColorAt(i,new THREE.Color(col[k][i]))});
    im.castShadow=k!=='rail';im.receiveShadow=true;im.frustumCulled=false;into.add(im)}}
-crowd(ITEMS3.filter(i=>i[0]==='stand').map(i=>[i[1],i[2],i[3]]),scene,true);
+crowd(ITEMS3.filter(i=>i[0]==='stand').map(i=>[i[1],i[2],i[3]]),scene,!VENUE);
 function MAT_ALU(){return MAT_ALU.m||(MAT_ALU.m=new THREE.MeshStandardMaterial({color:0xaab1b8,roughness:.3,metalness:.9}))}
 
 // ---- Scenery: trees are photos of real ones that turn to face you (their shadows stay put), tyres are a scanned one.
@@ -845,6 +848,8 @@ const SCENERY=sceneryOf(ITEMS3,scene,true);
 // ---- Karts: CIK-style racing kart. Lofted plastic bodywork (front bumper, nose, nassau panel, side pods, wraparound
 // rear bumper) with livery, bucket seat, chrome-moly frame, rear axle with brake disc and motor, battery packs, slick tyres
 // with moulded sidewalls on 5-spoke rims, and a driver in street clothes, rental helmet, arms working the wheel.
+// petrol karts wear the rental fleet's blue and white; the driver keeps their own number, helmet and suit
+const RENTAL={base:'#1c9ad6',acc:'#f4f5f6',style:'gloss'},inFleet=(liv,color)=>kclass!=='petrol'?liv:Object.assign({num:1+(color>>8)%98,helm:'#f2f2f2',helmA:hex(color),suit:'#22262c'},liv,RENTAL);
 const COLORS=[0x1aa7ff,0xff6a00,0xe21b2b,0x18b04a,0xf2f2f2,0x7a2cff];
 const KG={};const _up=new THREE.Vector3(0,1,0),_v=new THREE.Vector3(),_w=new THREE.Vector3(),_e=new THREE.Vector3();
 const HC_EYE={x:-.15,y:.905};
@@ -1210,7 +1215,7 @@ function effects(dt){for(const k of karts){const m=k.mesh,u=m.userData;const c=M
   SMOKE.step(dt)}
 let mode='practice',kclass='adult',running=false,paused=true,aiLevel=+(store.get('hks-ai')??60);
 let karts=[],player=null,ghostMesh=null,camMode=0,simTime=0,raceState='idle',countdown=0,raceDone=false;const raceLaps=12;// every session is 12 laps: races, online races and practice
-function makeEntry(kp,color,isAI,skill,name,liv){const k=C.makeKart(kp);k.mesh=kartMesh(color,false,liv?{liv}:{});k.ai=isAI?C.makeAI(skill):null;k.name=name;
+function makeEntry(kp,color,isAI,skill,name,liv){liv=inFleet(liv,color);const k=C.makeKart(kp);k.mesh=kartMesh(color,false,liv?{liv}:{});k.ai=isAI?C.makeAI(skill):null;k.name=name;
   k.lap=0;k.lapStart=null;k.laps=[];k.best=null;k.cp=0;k.prevS=0;k.stuck=0;k.part=false;k.finished=false;k.finishT=0;k.sec=[null,null,null];k.secStart=0;k.pb=[null,null,null];k.hist=null;k.hi=-1;return k}
 const FORM={on:false,t:0,next:0,allParkedT:null,ready:false};let revGrid=!!store.get('hks-revgrid'),standStart=!!store.get('hks-stand'),endT=null,noteT=0;
 // Standing start: the lights come on one a second, then go out after a random wait. Throttle still down from before the
@@ -1357,7 +1362,9 @@ class EngineDSP{constructor(sr,seed){this.sr=sr;this.ph=0;this.n=0;this.seed=see
 const VOL=Object.assign({master:1,engine:1,fx:1},store.get('hks-vol')||{});
 const AudioK=(()=>{let ctx=null,muted=false,master,noise,E=null,R=null,windG,scrG,sqG,sqF,rPan=null,rLp=null;
   const ENG={v10:{name:'V10',cyl:10,pA:590,pB:655,turbo:0,muff:0,red:18200,gears:7,ev:0},v8:{name:'V8',cyl:8,pA:515,pB:570,turbo:0,muff:.12,red:18000,gears:7,ev:0},
-    v6:{name:'V6 turbo',cyl:6,pA:430,pB:468,turbo:1,muff:.55,red:13500,gears:8,ev:0},ev:{name:'Electric',cyl:2,pA:500,pB:500,turbo:0,muff:0,red:12000,gears:1,ev:1}};
+    v6:{name:'V6 turbo',cyl:6,pA:430,pB:468,turbo:1,muff:.55,red:13500,gears:8,ev:0},ev:{name:'Electric',cyl:2,pA:500,pB:500,turbo:0,muff:0,red:12000,gears:1,ev:1},
+    // the petrol kart's 270 cc single through a small silencer; the clutch holds about 2,300 rpm until the kart catches up
+    single:{name:'270 cc single',cyl:1,pA:118,pB:96,turbo:0,muff:.5,red:3850,gears:1,ev:0,clutch:2300,top:19.5}};
   let EK=ENG.v10,GT=[],RED=18200;function setEK(k){EK=ENG[k]||ENG.v10;RED=EK.red;const r=EK.gears===8?.82:.79;GT=[0];for(let g=1;g<=EK.gears;g++)GT.push(16.4*Math.pow(r,EK.gears-g));st.gear=Math.min(st.gear,EK.gears);rs.gear=Math.min(rs.gear,EK.gears);
     const p={cyl:EK.cyl,pA:EK.pA,pB:EK.pB,turbo:EK.turbo,muff:EK.muff,ev:EK.ev,red:EK.red};if(E)E.set(p);if(R)R.set(p)}
   const st={gear:1,rpm:4000,cut:0,blip:0},rs={gear:1,rpm:4000,cut:0,blip:0};let lastD=null;setEK('v10');
@@ -1378,7 +1385,8 @@ process(i,o){this.d.render(o[0][0]);return true}}registerProcessor('v10',V10Proc
     if(!v.port){const iv=setInterval(()=>{if(v.port){v.port.postMessage(v.p);clearInterval(iv)}},100)}return v}
   function burst(dur,freq,q,gain,type='bandpass'){if(!ctx||muted)return;const s=noiseSrc(),f=ctx.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;const g=ctx.createGain(),t=ctx.currentTime;
     g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0005,t+dur);s.connect(f);f.connect(g);g.connect(master);s.stop(t+dur+.02)}
-  function gearbox(s,v,thr,dt,isPlayer){if(EK.ev){s.gear=1;s.rpm+=(RED*v/16.4-s.rpm)*Math.min(1,dt*30);s.cut=0;return s.rpm}let g=Math.min(s.gear,EK.gears);const r=RED*v/GT[g];
+  function gearbox(s,v,thr,dt,isPlayer){if(EK.ev){s.gear=1;s.rpm+=(RED*v/16.4-s.rpm)*Math.min(1,dt*30);s.cut=0;return s.rpm}
+    if(EK.clutch){s.gear=1;s.cut=0;s.rpm+=(Math.max(RED*v/EK.top,thr>.05?EK.clutch:1500)-s.rpm)*Math.min(1,dt*9);return s.rpm}let g=Math.min(s.gear,EK.gears);const r=RED*v/GT[g];
     if(r>RED*.975&&g<EK.gears&&thr>.25){g++;s.cut=.045;if(isPlayer)burst(.04,160,1,.18,'lowpass')}
     else if(g>1&&r<RED*.62&&RED*v/GT[g-1]<RED*.9){g--;s.blip=.12}
     s.gear=g;let target=Math.max(RED*v/GT[g],RED*.24+RED*.21*thr*(v<2.5?1:0));if(s.blip>0){target+=RED*.165*(s.blip/.12);s.blip-=dt}
@@ -1646,7 +1654,8 @@ addEventListener('resize',resize);
 /*MENU*/
 /*CONTROLS*/
 
-if(!OUT){const spots=[],x=cx+HALL.W/2-4.2;for(let z=-cy-HALL.D/2+8;z<-cy+HALL.D/2-8&&spots.length<4;z+=1.8){if(C.sdf(tr.cfield,x,-z)<-2.4&&C.sdf(tr.cfield,x-1.3,-z)<-2.2&&C.sdf(tr.cfield,x+1.3,-z)<-2.2)spots.push(z)}
+if(VENUE)VENUE.karts();
+else if(!OUT){const spots=[],x=cx+HALL.W/2-4.2;for(let z=-cy-HALL.D/2+8;z<-cy+HALL.D/2-8&&spots.length<4;z+=1.8){if(C.sdf(tr.cfield,x,-z)<-2.4&&C.sdf(tr.cfield,x-1.3,-z)<-2.2&&C.sdf(tr.cfield,x+1.3,-z)<-2.2)spots.push(z)}
  spots.forEach((z,i)=>{const m=kartMesh(COLORS[(i+1)%6],false,{empty:true});m.position.set(x,0,z);m.rotation.y=Math.PI})}
 mode='race';setup();raceState='idle';FORM.on=false;SLOTMARK.visible=false;note('');setMode('practice');setClass(kclass,true);resize();
 if(store.get('hks-night')){NIGHT.set(true);press($('oNight'),true)}

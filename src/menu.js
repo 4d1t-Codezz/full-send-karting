@@ -6,7 +6,8 @@ const press=(el,v)=>el.setAttribute('aria-pressed',v?'true':'false');
 const trackName=t=>t.my?t.my.name:t.city+(t.no?' '+t.no:''),trackPlace=t=>t.my?'Your track':t.st+(t.no?' · track '+t.no:'');
 // the page reloads on the new track, then comes back to the same menu page
 function loadTrack(v,page='drive',rev=REV){store.set('hks-track',v);store.set('hks-rev',rev);try{sessionStorage.setItem('fsk-page',page);if(NET.room&&NET.room!=='LOBBY')sessionStorage.setItem('fsk-room',JSON.stringify([NET.room,NET.joinedAt]))}catch(e){}// changing track keeps your place in the room
-  const c=CITIES.find(t=>t.id===v),r=v.startsWith('my:')&&MINE.get(v.slice(3));$('bootMsg').textContent='Building '+(c?trackName(c):r?r.T.name:'the track')+'…';$('boot').hidden=false;setTimeout(()=>location.reload(),30)}
+  const c=CITIES.find(t=>t.id===v),r=v.startsWith('my:')&&MINE.get(v.slice(3));if(c&&c.kart)store.set('hks-class',c.kart);// the kart that track really runs
+  $('bootMsg').textContent='Building '+(c?trackName(c):r?r.T.name:'the track')+'…';$('boot').hidden=false;setTimeout(()=>location.reload(),30)}
 // little map of a track from its outline [x, z, x, z, …]; the first point is the start line
 function outline(svg,o,w){const X=o.filter((_,i)=>i%2===0),Z=o.filter((_,i)=>i%2===1),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Z),d=Math.max(...Z),S=Math.max(b-a,d-c)+w*2,lw=Math.max(3.2,w/S*100);
   const P=X.map((x,i)=>[50+(x-(a+b)/2)/S*100,50+(Z[i]-(c+d)/2)/S*100]),q=P[1],dx=q[0]-P[0][0],dy=q[1]-P[0][1],l=Math.hypot(dx,dy)||1,h=lw*.95;
@@ -68,12 +69,14 @@ function setMenu(v){$('menu').hidden=v==='off';$('mainCard').hidden=v!=='menu';$
 // ---- Drive page
 let TESTING=false,want='practice',over=true;// over: there is no session to go back to
 const MODE_HINT={practice:()=>raceLaps+' laps against the clock. Your best lap comes back as a ghost.',race:()=>raceLaps+' laps against five AI drivers.'};
-const CLS_HINT={adult:'20 hp, 35 mph. The standard rental kart.',super:'Grip builds with speed. The fastest kart here.',junior:'Detuned motor, 20 mph governor.',drift:'Hard rear tyres that slide on the throttle.'};
+const CLS_HINT={adult:'20 hp, 35 mph. The standard rental kart.',super:'Grip builds with speed. The fastest kart here.',junior:'Detuned motor, 20 mph governor.',petrol:'9 hp petrol rental kart. Slow to build speed, so carry it.',drift:'Hard rear tyres that slide on the throttle.'};
 function setMode(m){want=m;press($('mPrac'),m==='practice');press($('mRace'),m==='race');$('raceOpts').hidden=$('oStand').hidden=$('oRev').hidden=m!=='race';$('oGhost').hidden=m!=='practice';$('modeHint').textContent=MODE_HINT[m]();if(!running||over)mode=m;driveUI()}
 function leaveSession(){over=true;driveUI()}
 function driveUI(){const can=running&&!over;$('bResume').hidden=!can;$('bResume').textContent=mode==='online'?'Back to the race':'Resume';$('go').textContent=can?'Start again':want==='race'?'Start race':'Drive';netUI()}
 $('mPrac').onclick=()=>{if(want!=='practice')leaveSession();setMode('practice')};$('mRace').onclick=()=>{if(want!=='race')leaveSession();setMode('race')};
-function setClass(c,quiet){if(c!==kclass&&!quiet)leaveSession();kclass=c;store.set('hks-class',c);for(const b of document.querySelectorAll('[data-cls]'))press(b,b.dataset.cls===c);$('clsHint').textContent=CLS_HINT[c];showMyBest()}
+// the petrol kart always sounds like itself; the others use the engine picked under Settings
+function engineSound(){AudioK.setEngine(kclass==='petrol'?'single':store.get('hks-engine')||'v10')}
+function setClass(c,quiet){if(c!==kclass&&!quiet)leaveSession();kclass=c;store.set('hks-class',c);for(const b of document.querySelectorAll('[data-cls]'))press(b,b.dataset.cls===c);$('clsHint').textContent=CLS_HINT[c];engineSound();showMyBest()}
 for(const b of document.querySelectorAll('[data-cls]'))b.onclick=()=>setClass(b.dataset.cls);
 {const c=store.get('hks-class');if(typeof c==='string'&&CLS_HINT[c])kclass=c}
 $('tName').textContent=trackName(SEL);$('tSub').textContent=[trackPlace(SEL),(SEL.len||Math.round(LEN))+' m'+(REV?', reversed':'')].join(' · ');
@@ -151,8 +154,8 @@ function drawMine(){const B=$('mineBody');B.textContent='';const ids=[...CITIES.
 // ---- Settings page
 for(const [id,key] of [['vMaster','master'],['vEngine','engine'],['vFx','fx']]){const el=$(id);el.value=Math.round(VOL[key]*100);el.oninput=()=>{VOL[key]=el.value/100;store.set('hks-vol',VOL);AudioK.setVol()}}
 {const set=u=>{if(GFX.ultra===u)return;store.set('hks-gfx',u?'ultra':'fast');try{sessionStorage.setItem('fsk-page','settings')}catch(e){}location.reload()};press($('gUltra'),GFX.ultra);press($('gFast'),!GFX.ultra);$('gUltra').onclick=()=>set(true);$('gFast').onclick=()=>set(false)}
-{const eng=store.get('hks-engine')||'v10';AudioK.setEngine(eng);const bs=[...document.querySelectorAll('#engOpts .opt')];const mark=k=>bs.forEach(b=>press(b,b.dataset.eng===k));mark(eng);
- bs.forEach(b=>b.onclick=()=>{const k=b.dataset.eng;AudioK.setEngine(k);store.set('hks-engine',k);mark(k)})}
+{const eng=store.get('hks-engine')||'v10';engineSound();const bs=[...document.querySelectorAll('#engOpts .opt')];const mark=k=>bs.forEach(b=>press(b,b.dataset.eng===k));mark(eng);
+ bs.forEach(b=>b.onclick=()=>{const k=b.dataset.eng;store.set('hks-engine',k);engineSound();mark(k)})}
 
 // ---- Sessions
 const unfocus=()=>{const a=document.activeElement;if(a&&a.blur)a.blur()};
@@ -161,7 +164,7 @@ function startSession(){if(TOUR.on&&mode!=='practice')TOUR.end();TUNE.mark();Obj
   $('lights').hidden=!isRace()||FORM.on;$('lights').querySelectorAll('i').forEach(i=>i.className='');resize();AudioK.start();
   if(mode==='practice')flash('Out lap','Cross the line to start timing');unfocus()}
 $('go').onclick=()=>{if(TESTING){$('bMenu').textContent='Menu';$('toMenu').textContent='Menu';TESTING=false}TOUR.end();mode=want;startSession()};
-function resume(){if(!running||over)return;if(garageDirty&&player){garageDirty=false;const m=kartMesh(COLORS[0],false,{liv:GARAGE});scene.remove(player.mesh);dropKart(player.mesh);player.mesh=m}setMenu('off');paused=false;drawVisor();unfocus()}
+function resume(){if(!running||over)return;if(garageDirty&&player){garageDirty=false;const m=kartMesh(COLORS[0],false,{liv:inFleet(GARAGE,COLORS[0])});scene.remove(player.mesh);dropKart(player.mesh);player.mesh=m}setMenu('off');paused=false;drawVisor();unfocus()}
 $('bResume').onclick=resume;
 $('again').onclick=()=>{if(mode==='online'){go('online');setMenu('menu');showMyBest();return}startSession()};
 $('toMenu').onclick=()=>{if(TESTING){leaveTest();return}TOUR.end();running=false;paused=true;over=true;camInit=false;note('');flash('');$('visor').hidden=true;go(mode==='online'?'online':'drive');setMenu('menu');showMyBest()};

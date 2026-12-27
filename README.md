@@ -1,11 +1,11 @@
 # Full Send Karting
 
-A kart racing simulator for Windows, macOS and the browser. Drive 81 real kart track layouts in 64 US cities, or build your own in the track editor and send it to a friend.
+A kart racing simulator for Windows, macOS and the browser. Drive 82 real kart track layouts in 64 US cities and Melbourne, Australia, or build your own in the track editor and send it to a friend.
 
 ![A race in Full Send Karting](docs/screenshot.jpg)
 
-- **Four karts:** Adult, Super, Junior and Drift, each with its own handling.
-- **81 real layouts**, forwards or in reverse, by day or at night.
+- **Five karts:** Adult, Super, Junior, Drift and Petrol, each with its own handling.
+- **82 real layouts**, forwards or in reverse, by day or at night.
 - **Track editor:** pieces, dragging, hills, bridges and scenery. Share a track with a code or a link.
 - **Garage:** see your kart and driver in 3D as you change them.
 - **AI racers** from Rookie to Unbeatable, rolling or standing starts.
@@ -71,7 +71,7 @@ Every key below except Esc and F11 can be changed under **Settings → Controls*
 
 ## Tracks
 
-Pick a track on the **Tracks** page. Houston has its full building and pit lane. The other 80 are traced from the tracks' public maps and sized from their real lap records where one is known; 26 have no known record, so their size is an estimate (the Tracks page marks them). Every track has its own laps, ghost and leaderboard, and reverse counts separately.
+Pick a track on the **Tracks** page. Houston has its full building and pit lane. Bayswater (Melbourne) has its real hall, barriers and 9 hp petrol karts, and picking it switches you to the Petrol kart. The others are traced from the tracks' public maps and sized from their real lap records where one is known; 26 have no known record, so their size is an estimate (the Tracks page marks them). Every track has its own laps, ghost and leaderboard, and reverse counts separately.
 
 Only Houston has a pit lane. On other tracks, practice starts on the track, races start from a rolling line-up or the grid, and sessions end by themselves.
 
