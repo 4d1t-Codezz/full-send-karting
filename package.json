@@ -1,7 +1,7 @@
 {
   "name": "full-send-karting",
   "productName": "Full Send Karting",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Kart racing simulator: real indoor kart tracks, a track editor, realistic kart physics, AI racers, online leaderboard and multiplayer.",
   "main": "main.js",
   "author": "Full Send Karting contributors",
