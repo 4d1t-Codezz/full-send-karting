@@ -21,15 +21,23 @@ function lap(T, cls) {
   }
   return { best: Math.min(...laps.slice(1)), stuck, ok: laps.length === 3 && stuck < LIMIT[cls] };
 }
+// The AI never asks for more turn than the tyres have, but a person on arrow keys does all the time. Holding the arrow
+// and the gas in a fast corner may cost some speed; it must not stop the kart from ever getting up to speed.
+function holdArrow(cls) {
+  const kp = C.KARTS[cls], k = C.makeKart(kp), v0 = 0.65 * kp.vMax; k.vx = v0; k.steer = 0.6; k.throttle = 1;
+  for (let t = 0; t < 240 * 5; t++) C.stepKart(k, 1 / 240);
+  return k.vx / v0;
+}
 if (!isMainThread) parentPort.on('message', (id) => {
   const T = load(id), R = { x: [...T.x].reverse(), z: [...T.z].reverse(), w: [...T.w].reverse() }, r = {};
   for (const c of ['adult', 'super', 'junior', 'petrol', 'drift']) { r[c] = lap(T, c); r[c + ' rev'] = lap(R, c); }
   parentPort.postMessage({ id, r });
 }); else {
+  for (const c of ['adult', 'super', 'junior', 'petrol']) { const r = holdArrow(c), ok = r > 0.75; if (!ok) process.exitCode = 1; console.log(`${ok ? 'ok   ' : 'FAIL '}${c}: arrow and gas held for 5 s keeps ${(100 * r).toFixed(0)}% of its speed`); }
   const idx = JSON.parse(fs.readFileSync(path.join(src, 'tracks.json'))), want = process.argv[2] || '', jobs = idx.map((t) => t.id).filter((id) => id !== 'houston-v24' && id.includes(want)), total = jobs.length; let bad = 0, done = 0;
   for (let n = 0; n < Math.min(os.cpus().length, +process.env.THREADS || 4, total); n++) { const w = new Worker(__filename); const next = () => { const id = jobs.shift(); if (id) w.postMessage(id); else w.terminate(); };
     w.on('message', ({ id, r }) => { const t = idx.find((q) => q.id === id), f = Object.entries(r).filter(([, v]) => !v.ok).map(([k]) => k);
       if (t.kart && !(Math.abs(r[t.kart].best / t.rec - 1) < 0.02)) f.push(`${t.kart} lap is not the real one`); if (f.length) bad++;
       console.log((f.length ? 'FAIL ' : 'ok   ') + id.padEnd(24), `adult ${r.adult.best.toFixed(2)}` + (t.rec ? ` (real record ${t.rec})` : ''), `super ${r.super.best.toFixed(2)} junior ${r.junior.best.toFixed(2)} petrol ${r.petrol.best.toFixed(2)} drift ${r.drift.best.toFixed(2)} (longest stop ${Math.max(r.drift.stuck, r['drift rev'].stuck).toFixed(1)} s)`, f.join(', '));
-      if (++done === total) { console.log(`${total - bad} of ${total} tracks OK`); process.exitCode = bad ? 1 : 0; } next(); }); w.on('error', (e) => { console.error(e); process.exit(1); }); next(); }
+      if (++done === total) { console.log(`${total - bad} of ${total} tracks OK`); if (bad) process.exitCode = 1; } next(); }); w.on('error', (e) => { console.error(e); process.exit(1); }); next(); }
 }

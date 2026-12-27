@@ -17,8 +17,9 @@
       brakeMax: 2200, vRev: 4, revForce: 1300, grip: 2.1, yawResp: 11.5, latGrip: 20, steerMax: 0.62, steerFade: 1000, cda: 0.5, crr: 0.018 },
     // Petrol rental kart: a 9 hp 270 cc four-stroke (19 Nm, governed) on one gear and a clutch, with brakes on the rear
     // axle only. Nobody publishes the grip, so it's set to make the best lap match the real record (npm run test:tracks).
+    // The engine pulls 0.17 g, so the usual 0.45 g of understeer scrub would drag it to a crawl whenever an arrow key is held.
     petrol: { name: 'Petrol', mass: 242, Iz: 52, L: 1.05, power: 6300, fMax: 400, vMax: 19.5, regen: 130,
-      brakeMax: 1900, vRev: 3, revForce: 500, grip: 1.55, yawResp: 11.5, latGrip: 20, steerMax: 0.62, steerFade: 1000, cda: 0.7, crr: 0.018 },
+      brakeMax: 1900, vRev: 3, revForce: 500, grip: 1.55, yawResp: 11.5, latGrip: 20, steerMax: 0.62, steerFade: 1000, cda: 0.7, crr: 0.018, usScrubGas: 0.05 },
   };
   const wrap = (i, n) => ((i % n) + n) % n;
   // Speed-dependent grip (kp.grip -> kp.gripHi) for the Super kart and the racing-line reference kart; others have constant grip.
@@ -290,7 +291,9 @@
     const rT = clamp(rWant, -rMax, rMax);
     k.under = (over > 0.02 || !!k.wash) && av > 3;
     // understeer scrubs speed off (0.45 g at full lock on the regular karts; the Super kart's barely, so its brakes have to do it)
-    const usG = k.wash ? (kp.washDrag ?? 0.05) : over > 0 ? (kp.usScrub ?? 0.45) * Math.min(1, over * 1.5) : 0;
+    // usScrubGas: the same with the gas held, for a kart whose engine is too weak to pull through the full scrub
+    const usLift = kp.usScrub ?? 0.45, us = usLift + ((kp.usScrubGas ?? usLift) - usLift) * thr;
+    const usG = k.wash ? (kp.washDrag ?? 0.05) : over > 0 ? us * Math.min(1, over * 1.5) : 0;
     if (usG && av > 2) k.vx -= Math.sign(v) * G * usG * dt;
     // rear breakaway
     const brkF = v > 0.35 ? brk : 0;
